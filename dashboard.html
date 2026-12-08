@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXORA — All-in-One Chrome Browser Toolkit</title>
+<link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+<div id="app">
+  <aside id="sidebar" aria-label="Sections">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">N</span>
+      <span class="brand-text"><strong>NEXORA</strong><small>All-in-One Toolkit</small></span>
+    </div>
+    <nav id="side-nav" aria-label="Toolkit sections"></nav>
+    <div class="sidebar-foot">
+      <span class="pill" id="tool-count-pill">0 tools ready</span>
+      <p class="credit">Developed by M Atta Ur Rehman Khan<br>WhatsApp: 0348-2678524</p>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" hidden></div>
+  <div id="main">
+    <header id="topbar">
+      <button id="menu-btn" class="icon-btn" aria-label="Open menu">&#9776;</button>
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">&#128269;</span>
+        <input id="global-search" type="search" placeholder="Search tools…  ( / )" autocomplete="off" aria-label="Search tools">
+        <kbd>Ctrl K</kbd>
+      </div>
+      <button id="theme-btn" class="icon-btn" aria-label="Toggle light or dark mode" title="Light / Dark mode">&#9790;</button>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <footer id="page-footer">
+      <p>Developed by M Atta Ur Rehman Khan &nbsp;·&nbsp; WhatsApp: 0348-2678524</p>
+      <p class="muted">NEXORA is a growing toolkit — only tools that are built and tested appear as available. Your data stays in your browser.</p>
+    </footer>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

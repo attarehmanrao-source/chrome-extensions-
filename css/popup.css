@@ -1,0 +1,29 @@
+/* NEXORA popup */
+:root{
+  --bg:#081712; --panel:#0d241a; --border:#1d4a35; --text:#e9f6ee; --muted:#9db8a9;
+  --green:#10b981; --gold:#d4af37; --gold-bright:#f0c94a;
+}
+*{box-sizing:border-box}
+body{margin:0;width:320px;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+.popup{padding:16px}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.brand-mark{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:21px;font-weight:800;color:#08130d;background:linear-gradient(135deg,var(--gold-bright),var(--gold))}
+.brand strong{display:block;font-size:17px;letter-spacing:2px;line-height:1.1}
+.brand small{color:var(--muted);font-size:11.5px}
+.primary-btn{
+  width:100%;border:none;border-radius:10px;padding:11px;font-weight:700;
+  background:linear-gradient(135deg,var(--green),#059669);color:#fff;margin-bottom:10px;cursor:pointer;
+}
+input[type="search"]{
+  width:100%;padding:9px 12px;border-radius:10px;border:1px solid var(--border);
+  background:var(--panel);color:var(--text);font:inherit;margin-bottom:8px;
+}
+.quick-list{display:flex;flex-direction:column;gap:4px}
+.quick-item{
+  display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;
+  border:1px solid transparent;border-radius:9px;padding:8px 10px;color:var(--text);cursor:pointer;font:inherit;
+}
+.quick-item:hover{background:var(--panel);border-color:var(--border)}
+.quick-item .ico{font-size:16px;width:22px;text-align:center}
+.quick-item small{display:block;color:var(--muted);font-size:11.5px}
+.credit{color:var(--muted);font-size:11.5px;text-align:center;margin:14px 0 0;line-height:1.5}
