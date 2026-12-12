@@ -22,6 +22,32 @@ import { sitemapCandidates, parseSitemapXml } from '../js/tools/sitemap-finder.j
 import { parseRobotsTxt } from '../js/tools/robots-viewer.js';
 import { addClipboardEntry, deleteClipboardEntry } from '../js/tools/clipboard.js';
 import { clampFontSize, fontSizeStyle, clampZoom, formatZoom } from '../js/tools/page-controls.js';
+import { filterTabs, normalizeTabUrl, findDuplicateGroups, tabsToClose, validateSessionName, createSession, sortSessions, deleteSession, sessionTabCount } from '../js/tools/tab-tools.js';
+import { clampReaderFont, clampReaderWidth, cleanBlocks, countReadableWords, estimateReadingMinutes } from '../js/tools/reading-mode.js';
+import { dedupeLinks, classifyLinks, filterLinks, linksToText } from '../js/tools/link-extractor.js';
+import { dedupeImages, filterImagesBySize, imageFileName, countSelected } from '../js/tools/image-downloader.js';
+import { DARK_MODE_CSS, sitePreference, setSitePreference } from '../js/tools/dark-mode.js';
+import { createDeck, addDeck, deleteDeck, renameDeck, createCard, addCard, deleteCard, shuffleCards, nextCardIndex } from '../js/tools/flashcards.js';
+import { formatAPA, formatMLA, formatChicago, formatCitation, cleanCitationFields } from '../js/tools/citation.js';
+import { formatHTML, formatCSS, formatJS } from '../js/tools/formatters.js';
+import { normalizeDomain, cleanBlockList, addBlockedDomain, removeBlockedDomain, buildBlockRules, ownedRuleIds, BLOCK_RULE_BASE } from '../js/tools/blocker.js';
+import { idleMinutes, isDiscardable, pickIdleTabs, formatIdle } from '../js/tools/tab-sleep.js';
+import { flattenBookmarks, normalizeBookmarkUrl, findDuplicateBookmarks, searchBookmarks, countByFolder } from '../js/tools/bookmarks.js';
+import { screenshotFileName, validCaptureFormat } from '../js/tools/screenshot.js';
+import { groupFonts } from '../js/tools/font-identifier.js';
+import { checkLimits, previewPost, analyzeHashtag, PLATFORM_LIMITS } from '../js/tools/social-tools.js';
+import { clampRulerHeight, normalizeHighlightUrl, addHighlight, removeHighlight, DYSLEXIA_CSS } from '../js/tools/reading-helpers.js';
+import { appendTranscript, STT_LANGUAGES } from '../js/tools/speech-to-text.js';
+import { dictionaryUrl, validDictionaryWord, parseDictionaryEntry, pickVoiceForLang } from '../js/tools/dictionary.js';
+import { parseItems, calcInvoice, buildInvoiceHtml, buildReceiptText, buildSignatureHtml, money } from '../js/tools/business.js';
+import { calcSalary, calcTax, calcProfit, parseRatesResponse, convertCurrency, zonedTimeToUtc, formatInZone, TIME_ZONES } from '../js/tools/finance.js';
+import { generateYoutubeTags, extractVideoId, thumbnailUrls, generateBios, normalizeHashtags, formatCaption } from '../js/tools/social-creator.js';
+import { pickMimeType, recordingFileName, formatElapsed } from '../js/tools/screen-recorder.js';
+import { analyzeSeo } from '../js/tools/seo-analyzer.js';
+import { calcEMI, calcCompound, calcDiscount, calcSplitBill, calcGrade, parseGpaLines, calcGPA, evaluateExpression } from '../js/tools/night6-calculators.js';
+import { diffLines, markdownToHtml, buildMarkdownTable, bytesToHex, shaHex, buildBoxShadow, buildBorderRadius } from '../js/tools/night6-dev.js';
+import { buildContract, countPageText, summarizeResources, formatBytes, detectTech } from '../js/tools/night6-web.js';
+import { AVAILABLE, COMING_SOON, allTools } from '../js/registry.js';
 
 let pass = 0, fail = 0;
 const failures = [];
@@ -442,6 +468,640 @@ console.log('\n[Font Size & Page Zoom Controllers]');
   eq('clamp zoom ok', clampZoom(1.5), 1.5);
   eq('zoom label', formatZoom(1.25), '125%');
   eq('zoom label 100', formatZoom(1), '100%');
+}
+
+/* ---------- Tab Manager, Duplicate Cleaner & Session Saver ---------- */
+console.log('\n[Tab Manager, Duplicate Cleaner & Session Saver]');
+{
+  const tabs = [
+    { id: 1, title: 'NEXORA Docs', url: 'https://example.com/docs', active: false },
+    { id: 2, title: 'Example Home', url: 'https://example.com/', active: true },
+    { id: 3, title: 'NEXORA Docs copy', url: 'https://example.com/docs#section-2', active: false },
+    { id: 4, title: 'Other Site', url: 'https://other.org/page', active: false },
+    { id: 5, title: 'Example Home again', url: 'https://example.com/', active: false },
+  ];
+  eq('filter by title', filterTabs(tabs, 'nexora').map(t => t.id), [1, 3]);
+  eq('filter by url', filterTabs(tabs, 'other.org').map(t => t.id), [4]);
+  eq('filter empty returns all', filterTabs(tabs, '').length, 5);
+  eq('filter no match', filterTabs(tabs, 'zzz'), []);
+  eq('normalize strips fragment', normalizeTabUrl('https://EXAMPLE.com/Docs#x'), 'https://example.com/docs');
+  eq('normalize no fragment', normalizeTabUrl('https://a.com/'), 'https://a.com/');
+  const groups = findDuplicateGroups(tabs);
+  eq('two duplicate groups', groups.length, 2);
+  eq('docs group has 2 tabs', groups.find(g => g.url === 'https://example.com/docs').tabs.length, 2);
+  eq('home group has 2 tabs', groups.find(g => g.url === 'https://example.com/').tabs.length, 2);
+  eq('no duplicates', findDuplicateGroups([tabs[0], tabs[3]]), []);
+  eq('close keeping first', tabsToClose(groups, 'first').sort((a, b) => a - b), [3, 5]);
+  eq('close keeping active', tabsToClose(groups, 'active').sort((a, b) => a - b), [3, 5]);
+  const homeOnly = findDuplicateGroups([{ id: 1, url: 'https://a.com/', active: true }, { id: 2, url: 'https://a.com/' }]);
+  eq('keep active keeps the active one', tabsToClose(homeOnly, 'active'), [2]);
+  eq('keep first keeps the first', tabsToClose(homeOnly, 'first'), [2]);
+  eq('validate name ok', validateSessionName(' Research ').ok, true);
+  eq('validate name trimmed', validateSessionName(' Research ').name, 'Research');
+  eq('validate empty rejected', validateSessionName('   ').ok, false);
+  eq('validate long rejected', validateSessionName('x'.repeat(61)).ok, false);
+  const session = createSession('Work', tabs, 's-test');
+  eq('session keeps http tabs', session.tabs.length, 5);
+  eq('session name', session.name, 'Work');
+  const withChrome = createSession('Mixed', [{ url: 'chrome://extensions', title: 'Extensions' }, { url: 'https://a.com/', title: 'A' }], 's2');
+  eq('chrome pages not saved', withChrome.tabs.length, 1);
+  eq('session tab count', sessionTabCount(session), 5);
+  const s1 = { id: 'a', createdAt: 100, tabs: [] };
+  const s2 = { id: 'b', createdAt: 200, tabs: [] };
+  eq('sessions newest first', sortSessions([s1, s2]).map(s => s.id), ['b', 'a']);
+  eq('delete session', deleteSession([s1, s2], 'a').map(s => s.id), ['b']);
+}
+
+/* ---------- Reading Mode ---------- */
+console.log('\n[Reading Mode]');
+{
+  eq('clamp font low', clampReaderFont(5), 14);
+  eq('clamp font high', clampReaderFont(99), 28);
+  eq('clamp font ok', clampReaderFont(20), 20);
+  eq('clamp font bad input', clampReaderFont('nope'), 18);
+  eq('clamp width low', clampReaderWidth(100), 480);
+  eq('clamp width high', clampReaderWidth(5000), 900);
+  eq('clamp width ok', clampReaderWidth(700), 700);
+  const blocks = [
+    { tag: 'h1', text: 'Title' },
+    { tag: 'p', text: 'This is a long enough paragraph with real content in it.' },
+    { tag: 'p', text: 'short' },
+    { tag: 'p', text: '   ' },
+    { tag: 'h2', text: 'Section' },
+  ];
+  eq('clean blocks drops short/empty', cleanBlocks(blocks).length, 3);
+  eq('clean keeps headings', cleanBlocks(blocks)[0].tag, 'h1');
+  eq('word count', countReadableWords([{ tag: 'p', text: 'one two three four five six seven' }]), 7);
+  eq('reading minutes 200 words', estimateReadingMinutes(200), 1);
+  eq('reading minutes 450 words', estimateReadingMinutes(450), 3);
+  eq('reading minutes zero', estimateReadingMinutes(0), 1);
+}
+
+/* ---------- Link Extractor ---------- */
+console.log('\n[Link Extractor]');
+{
+  const links = [
+    { href: 'https://example.com/a', text: 'A' },
+    { href: 'https://example.com/a', text: 'A again' },
+    { href: 'https://example.com/b', text: 'B' },
+    { href: 'https://other.org/x', text: 'X' },
+    { href: 'mailto:hi@example.com', text: 'Mail' },
+    { href: 'https://example.com/c', text: '' },
+  ];
+  eq('dedupe links', dedupeLinks(links).length, 5);
+  const g = classifyLinks(links, 'https://example.com');
+  eq('internal count', g.internal.length, 3);
+  eq('external count', g.external.length, 1);
+  eq('other count', g.other.length, 1);
+  eq('filter links', filterLinks(links, 'other.org').length, 1);
+  eq('filter empty returns all', filterLinks(links, '').length, 6);
+  eq('links to text', linksToText([{ href: 'https://a.com/' }, { href: 'https://b.com/' }]), 'https://a.com/\nhttps://b.com/');
+  eq('classify no origin -> all external', classifyLinks([{ href: 'https://a.com/' }], '').external.length, 1);
+}
+
+/* ---------- Image Downloader ---------- */
+console.log('\n[Image Downloader]');
+{
+  const imgs = [
+    { src: 'https://a.com/1.png', alt: 'One', width: 800, height: 600 },
+    { src: 'https://a.com/1.png', alt: 'One dup', width: 800, height: 600 },
+    { src: 'https://a.com/2.jpg', alt: '', width: 100, height: 100 },
+    { src: 'https://a.com/3.gif', alt: 'Three', width: 0, height: 0 },
+  ];
+  eq('dedupe images', dedupeImages(imgs).length, 3);
+  eq('filter min width 500', filterImagesBySize(imgs, 500).length, 2);
+  eq('filter min width 0 keeps all', filterImagesBySize(imgs, 0).length, 4);
+  eq('file name from url', imageFileName(imgs[0], 0), '1.png');
+  eq('file name fallback for bare host', imageFileName({ src: 'https://a.com/' }, 4), 'image-5.jpg');
+  eq('file name fallback for bad url', imageFileName({ src: 'not a url' }, 0), 'image-1.jpg');
+  const sel = [{ selected: true }, { selected: false }, { selected: true }];
+  eq('count selected', countSelected(sel), 2);
+}
+
+/* ---------- Dark Mode ---------- */
+console.log('\n[Dark Mode]');
+{
+  ok('dark css inverts page', DARK_MODE_CSS.includes('filter:invert(1)'));
+  ok('dark css restores images', DARK_MODE_CSS.includes('img,video'));
+  eq('site pref true', sitePreference({ 'a.com': true }, 'a.com'), true);
+  eq('site pref false', sitePreference({ 'a.com': false }, 'a.com'), false);
+  eq('site pref missing', sitePreference({ 'a.com': true }, 'b.com'), null);
+  eq('site pref no prefs', sitePreference(null, 'a.com'), null);
+  const p1 = setSitePreference({}, 'a.com', true);
+  eq('set pref adds', p1, { 'a.com': true });
+  const p2 = setSitePreference(p1, 'a.com', null);
+  eq('set pref null removes', p2, {});
+  const p3 = setSitePreference({ 'a.com': true }, 'b.com', false);
+  eq('set pref keeps others', p3, { 'a.com': true, 'b.com': false });
+}
+
+/* ---------- Flashcard Maker ---------- */
+console.log('\n[Flashcard Maker]');
+{
+  const deck = createDeck('Urdu');
+  ok('deck created', deck.name === 'Urdu' && deck.cards.length === 0 && !!deck.id);
+  eq('blank deck name defaults', createDeck('   ').name, 'Untitled deck');
+  let decks = addDeck([], deck);
+  decks = addDeck(decks, createDeck('Maths'));
+  eq('two decks', decks.length, 2);
+  eq('newest first', decks[0].name, 'Maths');
+  decks = renameDeck(decks, deck.id, 'Urdu Words');
+  ok('deck renamed', decks.find(d => d.id === deck.id).name === 'Urdu Words');
+  decks = renameDeck(decks, deck.id, '   ');
+  ok('blank rename ignored', decks.find(d => d.id === deck.id).name === 'Urdu Words');
+  const card = createCard('salam', 'hello');
+  ok('card created', card.front === 'salam' && card.back === 'hello');
+  let d2 = addCard(deck, card);
+  d2 = addCard(d2, createCard('shukriya', 'thank you'));
+  eq('two cards', d2.cards.length, 2);
+  const noBlank = addCard(d2, createCard('', 'x'));
+  eq('blank card rejected', noBlank.cards.length, 2);
+  d2 = deleteCard(d2, card.id);
+  eq('card deleted', d2.cards.length, 1);
+  decks = deleteDeck(decks, deck.id);
+  eq('deck deleted', decks.length, 1);
+  const det = (seq) => { let i = 0; return () => seq[i++ % seq.length]; };
+  const shuffled = shuffleCards([1, 2, 3, 4], det([0.9, 0.1, 0.5]));
+  eq('shuffle deterministic with seeded rand', shuffled, [3, 2, 1, 4]);
+  eq('shuffle keeps all cards', shuffleCards([1, 2, 3]).sort(), [1, 2, 3]);
+  eq('next wraps', nextCardIndex(2, 3, 1), 0);
+  eq('prev wraps', nextCardIndex(0, 3, -1), 2);
+  eq('next empty', nextCardIndex(0, 0), -1);
+}
+
+/* ---------- Citation Generator ---------- */
+console.log('\n[Citation Generator]');
+{
+  const full = { authors: 'Khan, M. A. U. R.', year: '2026', title: 'Learning to Code', publisher: 'NEXORA Press', url: 'https://example.com/book' };
+  eq('APA full', formatAPA(full), 'Khan, M. A. U. R. (2026). Learning to Code. NEXORA Press. https://example.com/book');
+  eq('MLA full', formatMLA(full), 'Khan, M. A. U. R. "Learning to Code." NEXORA Press, 2026. https://example.com/book.');
+  eq('Chicago full', formatChicago(full), 'Khan, M. A. U. R. Learning to Code. NEXORA Press, 2026. https://example.com/book.');
+  eq('APA title only', formatAPA({ title: 'Solo Title' }), 'Solo Title.');
+  eq('MLA no year', formatMLA({ authors: 'Ali, S.', title: 'T', publisher: 'Pub' }), 'Ali, S. "T." Pub.');
+  eq('Chicago no publisher', formatChicago({ authors: 'Ali, S.', year: '2020', title: 'T' }), 'Ali, S. T. 2020.');
+  eq('formatCitation picks MLA', formatCitation('mla', full), formatMLA(full));
+  eq('formatCitation defaults APA', formatCitation('weird', full), formatAPA(full));
+  eq('clean trims fields', cleanCitationFields({ title: '  T  ', year: 2026 }).title, 'T');
+  eq('clean missing year', cleanCitationFields({}).year, '');
+}
+
+/* ---------- HTML / CSS / JS Formatters ---------- */
+console.log('\n[HTML / CSS / JS Formatters]');
+{
+  eq('html basic', formatHTML('<div><p>Hello</p></div>'), '<div>\n  <p>\n    Hello\n  </p>\n</div>');
+  eq('html void elements', formatHTML('<div><br><img src="a.png"></div>'), '<div>\n  <br>\n  <img src="a.png">\n</div>');
+  eq('html comment kept', formatHTML('<!-- note --><p>x</p>'), '<!-- note -->\n<p>\n  x\n</p>');
+  eq('html empty', formatHTML('   '), '');
+  eq('html nested lists', formatHTML('<ul><li>one</li><li>two</li></ul>'), '<ul>\n  <li>\n    one\n  </li>\n  <li>\n    two\n  </li>\n</ul>');
+  eq('css basic', formatCSS('a{color:red;margin:0}'), 'a {\n  color: red;\n  margin: 0;\n}');
+  eq('css two rules', formatCSS('h1{font-size:20px}p{color:#333}'), 'h1 {\n  font-size: 20px;\n}\np {\n  color: #333;\n}');
+  eq('css media query', formatCSS('@media (max-width:600px){a{color:red}}'), '@media (max-width:600px) {\n  a {\n    color: red;\n  }\n}');
+  eq('css strips comments', formatCSS('/* hi */a{color:red}'), 'a {\n  color: red;\n}');
+  eq('css empty', formatCSS(''), '');
+  eq('js function', formatJS('function add(a,b){return a+b;}'), 'function add(a, b) {\n  return a+b;\n}');
+  eq('js if block', formatJS('if(x){doIt();}else{doOther();}'), 'if (x) {\n  doIt();\n} else {\n  doOther();\n}');
+  eq('js braces in string untouched', formatJS('const s="{not code}";'), 'const s="{not code}";');
+  eq('js nested blocks', formatJS('function f(){if(a){return 1;}return 2;}'), 'function f() {\n  if (a) {\n    return 1;\n  }\n  return 2;\n}');
+  eq('js empty', formatJS('  '), '');
+  eq('js for loop semicolons kept', formatJS('for(let i=0;i<3;i++){sum+=i;}'), 'for (let i=0; i<3; i++) {\n  sum+=i;\n}');
+}
+
+/* ---------- Website Blocker ---------- */
+console.log('\n[Website Blocker]');
+{
+  eq('normalize strips scheme+path', normalizeDomain('https://www.facebook.com/some/page?x=1'), 'facebook.com');
+  eq('normalize strips port+case', normalizeDomain('  YouTube.COM:443 '), 'youtube.com');
+  eq('normalize subdomain kept', normalizeDomain('mail.example.co.uk'), 'mail.example.co.uk');
+  eq('normalize rejects IPv4', normalizeDomain('192.168.0.1'), '');
+  eq('normalize rejects single label', normalizeDomain('localhost'), '');
+  eq('normalize rejects spaces', normalizeDomain('not a domain'), '');
+  eq('normalize rejects empty', normalizeDomain(''), '');
+  eq('clean dedupes+sorts', cleanBlockList(['B.com', 'a.com', 'B.com', '1.2.3.4', '']), ['a.com', 'b.com']);
+  eq('add new domain', addBlockedDomain([], 'Example.COM').added, 'example.com');
+  eq('add duplicate rejected', addBlockedDomain(['example.com'], 'example.com').added, null);
+  eq('add bad input rejected', addBlockedDomain([], 'nope').added, null);
+  eq('remove domain', removeBlockedDomain(['a.com', 'b.com'], 'a.com'), ['b.com']);
+  const rules = buildBlockRules(['b.com', 'a.com']);
+  eq('rules sorted', rules.map(r => r.id), [BLOCK_RULE_BASE + 1, BLOCK_RULE_BASE + 2]);
+  eq('rule urlFilter', rules[0].condition.urlFilter, '||a.com^');
+  eq('rule action is block', rules[0].action.type, 'block');
+  ok('rule covers main+sub frame', rules[0].condition.resourceTypes.includes('main_frame') && rules[0].condition.resourceTypes.includes('sub_frame'));
+  eq('owned rule ids', ownedRuleIds(2), [BLOCK_RULE_BASE + 1, BLOCK_RULE_BASE + 2]);
+  eq('no rules for empty list', buildBlockRules([]), []);
+}
+
+/* ---------- Tab Sleep Manager ---------- */
+console.log('\n[Tab Sleep Manager]');
+{
+  const now = 1700000000000;
+  eq('idle 30 min', idleMinutes({ lastAccessed: now - 30 * 60000 }, now), 30);
+  eq('idle missing lastAccessed', idleMinutes({}, now), null);
+  ok('sleepable tab', isDiscardable({ id: 1, active: false, url: 'https://x.com' }));
+  ok('active tab not sleepable', !isDiscardable({ id: 1, active: true, url: 'https://x.com' }));
+  ok('discarded tab not sleepable', !isDiscardable({ id: 1, active: false, discarded: true }));
+  ok('chrome page not sleepable', !isDiscardable({ id: 1, active: false, url: 'chrome://extensions' }));
+  ok('tab without id not sleepable', !isDiscardable({ active: false, url: 'https://x.com' }));
+  const tabs = [
+    { id: 1, active: false, url: 'https://a.com', lastAccessed: now - 60 * 60000 },
+    { id: 2, active: false, url: 'https://b.com', lastAccessed: now - 5 * 60000 },
+    { id: 3, active: true, url: 'https://c.com', lastAccessed: now - 90 * 60000 },
+    { id: 4, active: false, url: 'https://d.com', lastAccessed: now - 20 * 60000 },
+  ];
+  eq('picks idle tabs longest first', pickIdleTabs(tabs, 15, now).map(t => t.id), [1, 4]);
+  eq('format just now', formatIdle(0), 'just now');
+  eq('format minutes', formatIdle(45), '45 min ago');
+  eq('format hours', formatIdle(90), '1h 30m ago');
+  eq('format days', formatIdle(1500), '1d 1h ago');
+  eq('format unknown', formatIdle(null), 'unknown');
+}
+
+/* ---------- Bookmark Organizer ---------- */
+console.log('\n[Bookmark Organizer]');
+{
+  const tree = [
+    { id: '1', title: 'Bookmarks bar', children: [
+      { id: '2', title: 'Example', url: 'https://example.com/', dateAdded: 100 },
+      { id: '3', title: 'Folder', children: [
+        { id: '4', title: 'Example dup', url: 'https://www.example.com', dateAdded: 200 },
+        { id: '5', title: 'Other', url: 'https://other.org/page', dateAdded: 300 },
+      ] },
+    ] },
+  ];
+  const flat = flattenBookmarks(tree);
+  eq('flattens 3 bookmarks', flat.length, 3);
+  eq('folder path nested', flat.find(b => b.id === '4').folder, 'Bookmarks bar / Folder');
+  eq('normalize url drops www+slash', normalizeBookmarkUrl('https://www.example.com/page/'), 'https://example.com/page');
+  eq('normalize url drops fragment', normalizeBookmarkUrl('https://example.com/page#top'), 'https://example.com/page');
+  const dups = findDuplicateBookmarks(flat);
+  eq('one duplicate group', dups.length, 1);
+  eq('duplicate group size', dups[0].length, 2);
+  eq('search case-insensitive', searchBookmarks(flat, 'OTHER').length, 1);
+  eq('search empty returns all', searchBookmarks(flat, '').length, 3);
+  eq('count by folder', countByFolder(flat).map(c => c.count).sort(), [1, 2]);
+}
+
+/* ---------- Smart Screenshot ---------- */
+console.log('\n[Smart Screenshot]');
+{
+  eq('filename format', screenshotFileName(new Date(2026, 11, 10, 0, 5, 9), 'png'), 'nexora-screenshot-20261210-000509.png');
+  ok('jpeg filename ends .jpg', screenshotFileName(new Date(2026, 0, 1, 12, 0, 0), 'jpeg').endsWith('.jpg'));
+  eq('jpeg valid', validCaptureFormat('jpeg'), 'jpeg');
+  eq('unknown format falls back to png', validCaptureFormat('webp'), 'png');
+}
+
+/* ---------- Font Identifier ---------- */
+console.log('\n[Font Identifier]');
+{
+  const groups = groupFonts([
+    { family: 'Arial', size: '16px', weight: '400', sample: 'hello', tag: 'p' },
+    { family: 'Arial', size: '18px', weight: '700', sample: 'title', tag: 'h1' },
+    { family: 'Verdana', size: '14px', weight: '400', sample: 'note', tag: 'span' },
+    { family: '', size: '12px', weight: '400', sample: 'x', tag: 'div' },
+  ]);
+  eq('two families', groups.length, 2);
+  eq('most used first', groups[0].family, 'Arial');
+  eq('count 2', groups[0].count, 2);
+  eq('sizes collected', groups[0].sizes, ['16px', '18px']);
+  eq('weights collected', groups[0].weights, ['400', '700']);
+  eq('empty entries ignored', groupFonts([]), []);
+}
+
+/* ---------- Social tools: Hashtag Analyzer, Post Preview, Limit Checker ---------- */
+console.log('\n[Social Tools]');
+{
+  ok('X limit is 280', PLATFORM_LIMITS.X.post === 280);
+  const rows = checkLimits('x'.repeat(300));
+  const xPost = rows.find(r => r.platform === 'X' && r.field === 'post');
+  eq('X over by 20', xPost.over, true);
+  eq('X remaining -20', xPost.remaining, -20);
+  const ig = rows.find(r => r.platform === 'Instagram' && r.field === 'caption');
+  eq('Instagram caption fits', ig.over, false);
+  const pv = previewPost('X', 'x'.repeat(300));
+  eq('preview truncated', pv.truncated, true);
+  eq('preview length 281 with ellipsis', pv.shown.length, 281);
+  eq('short preview not truncated', previewPost('Instagram', 'short').truncated, false);
+  eq('unknown platform null', previewPost('MySpace', 'hi'), null);
+  const good = analyzeHashtag('#TravelTips');
+  eq('good tag valid', good.valid, true);
+  ok('good tag has a note', good.notes.length >= 1);
+  eq('bad tag with space invalid', analyzeHashtag('#bad tag').valid, false);
+  eq('empty tag invalid', analyzeHashtag('').valid, false);
+  ok('numbers-only tag warns', analyzeHashtag('#12345').notes.some(n => n.includes('numbers')));
+  ok('long tag warns', analyzeHashtag('#' + 'a'.repeat(35)).notes.some(n => n.includes('long')));
+}
+
+/* ---------- Reading helpers: Dyslexia, Highlighter, Line Focus ---------- */
+console.log('\n[Reading Helpers]');
+{
+  eq('ruler clamp low', clampRulerHeight(30), 40);
+  eq('ruler clamp high', clampRulerHeight(200), 160);
+  eq('ruler normal', clampRulerHeight(90), 90);
+  eq('highlight url strips hash', normalizeHighlightUrl('https://example.com/page?x=1#frag'), 'https://example.com/page?x=1');
+  eq('add highlight', addHighlight([], { text: 'hello', color: '#ffeb3b' }).length, 1);
+  eq('add duplicate highlight ignored', addHighlight([{ text: 'hello', color: '#ffeb3b', when: 1 }], { text: 'hello', color: '#ffeb3b' }).length, 1);
+  eq('add blank highlight ignored', addHighlight([], { text: '   ', color: '#ffeb3b' }).length, 0);
+  eq('remove highlight by index', removeHighlight([{ text: 'a' }, { text: 'b' }], 0).map(h => h.text), ['b']);
+  ok('dyslexia css sets line height', DYSLEXIA_CSS.includes('line-height:1.8'));
+  ok('dyslexia css sets letter spacing', DYSLEXIA_CSS.includes('letter-spacing'));
+}
+
+/* ---------- Speech to Text ---------- */
+console.log('\n[Speech to Text]');
+{
+  eq('append to empty', appendTranscript('', 'hello'), 'hello');
+  eq('append joins with space', appendTranscript('hello', 'world'), 'hello world');
+  eq('append empty phrase', appendTranscript('hello', ''), 'hello');
+  eq('append trims', appendTranscript('hello ', '  world  '), 'hello world');
+  ok('ur-PK offered', STT_LANGUAGES.some(l => l.code === 'ur-PK'));
+}
+
+/* ---------- Online Dictionary & Pronunciation ---------- */
+console.log('\n[Online Dictionary]');
+{
+  eq('dictionary url', dictionaryUrl(' Serendipity '), 'https://api.dictionaryapi.dev/api/v2/entries/en/serendipity');
+  ok('valid word', validDictionaryWord('hello'));
+  ok('valid hyphenated word', validDictionaryWord('well-known'));
+  ok('two words invalid', !validDictionaryWord('hello world'));
+  ok('digits invalid', !validDictionaryWord('123'));
+  ok('empty invalid', !validDictionaryWord(''));
+  const sample = [{
+    word: 'serendipity',
+    phonetics: [{ text: '/ˌser.ənˈdɪp.ə.ti/', audio: '' }],
+    meanings: [{ partOfSpeech: 'noun', definitions: [{ definition: 'The luck of finding something good by chance.', example: 'It was pure serendipity.', synonyms: ['luck'], antonyms: [] }], synonyms: [], antonyms: [] }],
+    sourceUrls: ['https://en.wiktionary.org/wiki/serendipity'],
+  }];
+  const parsed = parseDictionaryEntry(sample);
+  eq('parsed word', parsed.word, 'serendipity');
+  eq('parsed phonetic', parsed.phonetic, '/ˌser.ənˈdɪp.ə.ti/');
+  eq('parsed part of speech', parsed.meanings[0].partOfSpeech, 'noun');
+  eq('parsed definition', parsed.meanings[0].definitions[0].definition, 'The luck of finding something good by chance.');
+  eq('malformed entry null', parseDictionaryEntry({}), null);
+  eq('empty array null', parseDictionaryEntry([]), null);
+  eq('voice exact match', pickVoiceForLang([{ lang: 'en-GB' }, { lang: 'en-US', default: true }], 'en-US').lang, 'en-US');
+  eq('voice falls back to same language', pickVoiceForLang([{ lang: 'en-GB' }], 'en-US').lang, 'en-GB');
+  eq('no voices null', pickVoiceForLang([], 'en-US'), null);
+}
+
+/* ---------- Night 5: Business (Invoice, Receipt, Signature) ---------- */
+console.log('\n[Business Tools]');
+{
+  const items = parseItems('Website design | 1 | 25000\nHosting | 2 | 1500');
+  eq('two items parsed', items.length, 2);
+  eq('line total', items[1].total, 3000);
+  throws('bad item line rejected', () => parseItems('just text'));
+  throws('zero qty rejected', () => parseItems('Thing | 0 | 100'));
+  throws('negative price rejected', () => parseItems('Thing | 1 | -5'));
+  const calc = calcInvoice(items, 10, 0, 8000);
+  eq('subtotal', calc.subtotal, 28000);
+  eq('tax 10%', calc.tax, 2800);
+  eq('total', calc.total, 30800);
+  eq('balance after part payment', calc.balance, 22800);
+  const disc = calcInvoice(items, 0, 50, 0);
+  eq('discount halves total', disc.total, 14000);
+  eq('money format', money(1234.5, 'Rs'), 'Rs 1,234.50');
+  const html = buildInvoiceHtml({ from: 'A <b>', to: 'Client', number: 'INV-1', date: '2026-12-11', due: '', currency: 'Rs', notes: '', items, paid: 0, calc });
+  ok('invoice html has total', html.includes('Rs 30,800.00'));
+  ok('invoice html escapes sender', html.includes('A &lt;b&gt;') && !html.includes('A <b>'));
+  ok('invoice html carries developer credit', html.includes('Developed by M Atta Ur Rehman Khan'));
+  const receipt = buildReceiptText({ number: 'RC-1', date: '2026-12-11', from: 'Ali', amount: 5000, currency: 'Rs', purpose: 'Advance', method: 'Cash', by: 'Atta' });
+  ok('receipt has amount', receipt.includes('Rs 5,000.00'));
+  ok('receipt has payer', receipt.includes('Received from: Ali'));
+  const sig = buildSignatureHtml({ name: 'Atta <script>', title: 'Developer', company: '', phone: '0348-2678524', email: 'a@b.com', website: 'example.com', color: '#065f46', tagline: '' });
+  ok('signature escapes name', sig.includes('Atta &lt;script&gt;'));
+  ok('signature website gets https', sig.includes('href="https://example.com"'));
+  ok('signature mailto', sig.includes('href="mailto:a@b.com"'));
+  ok('signature bad colour falls back', buildSignatureHtml({ name: 'X', color: 'red;evil' }).includes('#065f46'));
+}
+
+/* ---------- Night 5: Finance calculators ---------- */
+console.log('\n[Finance Calculators]');
+{
+  const sal = calcSalary(100000, 10, 40, 5);
+  eq('salary monthly net', sal.monthlyNet, 90000);
+  eq('salary annual gross', sal.annualGross, 1200000);
+  eq('salary annual net', sal.annualNet, 1080000);
+  approx('salary hourly net', sal.hourlyNet, (1080000 / 52) / 40, 1e-6);
+  throws('salary zero rejected', () => calcSalary(0));
+  throws('salary 100% deduction rejected', () => calcSalary(1000, 100));
+  const add = calcTax(10000, 18, 'add');
+  eq('tax added', add.tax, 1800);
+  eq('total with tax', add.total, 11800);
+  const rem = calcTax(11800, 18, 'remove');
+  approx('tax removed base', rem.base, 10000, 1e-6);
+  approx('tax removed tax', rem.tax, 1800, 1e-6);
+  const prof = calcProfit(800, 1000, 10, 500);
+  eq('profit revenue', prof.revenue, 10000);
+  eq('profit amount', prof.profit, 1500);
+  eq('profit per unit', prof.profitPerUnit, 150);
+  approx('margin pct', prof.marginPct, 15, 1e-9);
+  const loss = calcProfit(1000, 800, 2, 0);
+  eq('loss flagged', loss.isProfit, false);
+  eq('loss amount', loss.profit, -400);
+  const parsed = parseRatesResponse({ result: 'success', base_code: 'USD', time_last_update_utc: 'Thu, 10 Dec 2026 00:02:32 +0000', rates: { USD: 1, PKR: 276.25, EUR: 0.92 } });
+  eq('rates parsed base', parsed.base, 'USD');
+  throws('bad rates response rejected', () => parseRatesResponse({ result: 'error' }));
+  const conv = convertCurrency(100, parsed.rates, 'USD', 'PKR');
+  eq('usd to pkr', conv.converted, 27625);
+  approx('pkr to usd round trip', convertCurrency(conv.converted, parsed.rates, 'PKR', 'USD').converted, 100, 1e-6);
+  throws('unknown currency rejected', () => convertCurrency(1, parsed.rates, 'USD', 'XXX'));
+  // Karachi is UTC+5 year-round: 12:00 Karachi = 07:00 UTC.
+  const d = zonedTimeToUtc('2026-12-11T12:00', 'Asia/Karachi');
+  eq('karachi noon is 07 UTC', d.toISOString(), '2026-12-11T07:00:00.000Z');
+  ok('format in zone shows time', formatInZone(d, 'Asia/Karachi').includes('12:00'));
+  ok('karachi zone offered', TIME_ZONES.includes('Asia/Karachi'));
+  throws('bad datetime rejected', () => zonedTimeToUtc('tomorrow', 'Asia/Karachi'));
+}
+
+/* ---------- Night 5: Social creator tools ---------- */
+console.log('\n[Social Creator Tools]');
+{
+  const tags = generateYoutubeTags('How to Make a Website Fast', 'web design, html');
+  ok('tags generated', tags.tags.length >= 5);
+  ok('tags within 500 chars', tags.totalChars <= 500);
+  ok('keyword tag included', tags.tags.includes('web design'));
+  ok('tags deduped', new Set(tags.tags).size === tags.tags.length);
+  throws('empty title rejected', () => generateYoutubeTags('   '));
+  eq('video id from watch url', extractVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10'), 'dQw4w9WgXcQ');
+  eq('video id from short url', extractVideoId('https://youtu.be/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  eq('video id from shorts', extractVideoId('https://www.youtube.com/shorts/dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  eq('raw id accepted', extractVideoId('dQw4w9WgXcQ'), 'dQw4w9WgXcQ');
+  eq('garbage rejected', extractVideoId('https://example.com/hello'), null);
+  const thumbs = thumbnailUrls('dQw4w9WgXcQ');
+  eq('four thumbnail sizes', thumbs.length, 4);
+  ok('maxres url', thumbs[0].url === 'https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg');
+  const bios = generateBios({ name: 'Atta', role: 'Web Developer', city: 'Karachi', interests: 'cricket, poetry' });
+  ok('bios generated', bios.length >= 4);
+  ok('bio mentions role', bios.every(b => b.toLowerCase().includes('web developer')));
+  throws('bio without role rejected', () => generateBios({ name: 'Atta' }));
+  eq('hashtags normalised', normalizeHashtags('travel #Pakistan, travel'), ['#travel', '#Pakistan']);
+  const cap = formatCaption('Hello world', 'travel pakistan', 'blank');
+  eq('caption with hashtag block', cap.text, 'Hello world\n\n#travel #pakistan');
+  eq('caption hashtag count', cap.hashtagCount, 2);
+  const dots = formatCaption('Hi', 'x', 'dots');
+  ok('dots separator', dots.text.includes('\n.\n.\n.\n#x'));
+  const many = formatCaption('Hi', Array.from({ length: 31 }, (_, i) => 'tag' + i).join(' '), 'blank');
+  eq('over 30 hashtags flagged', many.overHashtags, true);
+  throws('empty caption rejected', () => formatCaption('  '));
+}
+
+/* ---------- Night 5: Screen Recorder helpers ---------- */
+console.log('\n[Screen Recorder]');
+{
+  eq('vp9 preferred', pickMimeType(() => true), 'video/webm;codecs=vp9,opus');
+  eq('mp4 fallback', pickMimeType(m => m === 'video/mp4'), 'video/mp4');
+  eq('no mime supported', pickMimeType(() => false), '');
+  eq('webm filename', recordingFileName(new Date(2026, 11, 11, 1, 2, 3), 'video/webm'), 'nexora-recording-20261211-010203.webm');
+  ok('mp4 filename', recordingFileName(new Date(2026, 11, 11), 'video/mp4').endsWith('.mp4'));
+  eq('elapsed format', formatElapsed(3661000), '01:01:01');
+  eq('elapsed zero', formatElapsed(0), '00:00:00');
+}
+
+/* ---------- Night 5: SEO Analyzer ---------- */
+console.log('\n[SEO Analyzer]');
+{
+  const good = analyzeSeo({
+    title: 'A Perfectly Sized Page Title Here', description: 'x'.repeat(150),
+    h1Count: 1, headingCount: 6, imageCount: 4, imagesMissingAlt: 0,
+    canonical: 'https://example.com/', viewport: 'width=device-width', lang: 'en',
+    isHttps: true, ogCount: 4, wordCount: 800, internalLinks: 10, externalLinks: 2,
+  });
+  eq('perfect page scores 100', good.score, 100);
+  const bad = analyzeSeo({
+    title: '', description: '', h1Count: 0, headingCount: 0, imageCount: 3,
+    imagesMissingAlt: 3, canonical: '', viewport: '', lang: '', isHttps: false,
+    ogCount: 0, wordCount: 20, internalLinks: 0, externalLinks: 0,
+  });
+  ok('bad page scores low', bad.score < 40);
+  ok('missing title is a fail', bad.checks.find(c => c.label === 'Title tag').status === 'fail');
+  ok('missing alt text warned', bad.checks.find(c => c.label === 'Image alt text').status === 'warn');
+  eq('twelve checks', good.checks.length, 12);
+}
+
+
+/* ---------- Night 6: Calculators ---------- */
+console.log('\n[Night 6 Calculators]');
+{
+  const emi = calcEMI(120000, 0, 12);
+  eq('emi zero interest', emi.emi, 10000);
+  const emi2 = calcEMI(500000, 12, 24);
+  approx('emi known value', emi2.emi, 23536.74, 0.01);
+  ok('emi interest positive', emi2.interest > 0 && emi2.total > 500000);
+  throws('emi zero principal rejected', () => calcEMI(0, 12, 24));
+  throws('emi fractional months rejected', () => calcEMI(1000, 12, 2.5));
+  const ci = calcCompound(100000, 10, 1, 1, 0);
+  approx('compound yearly', ci.balance, 110000, 1e-6);
+  const ci2 = calcCompound(0, 0, 1, 12, 1000);
+  eq('compound monthly adds only', ci2.balance, 12000);
+  ok('compound interest earned', calcCompound(100000, 10, 5, 12, 0).interest > 60000);
+  throws('compound bad frequency rejected', () => calcCompound(100, 5, 1, 7, 0));
+  const dc = calcDiscount(2500, 20, 10);
+  eq('stacked discount final', dc.final, 1800);
+  eq('stacked discount saved', dc.saved, 700);
+  approx('effective discount pct', dc.effectivePct, 28, 1e-9);
+  throws('discount over 100 rejected', () => calcDiscount(100, 101));
+  const sb = calcSplitBill(3000, 4, 10);
+  eq('split per person', sb.perPerson, 825);
+  eq('split tip', sb.tip, 300);
+  throws('split zero people rejected', () => calcSplitBill(100, 0));
+  eq('grade A', calcGrade(425, 500).letter, 'A');
+  approx('grade pct', calcGrade(425, 500).pct, 85, 1e-9);
+  eq('grade fail', calcGrade(100, 500).passed, false);
+  throws('grade over total rejected', () => calcGrade(600, 500));
+  const rows = parseGpaLines('Maths | A | 3\nEnglish | B | 3');
+  eq('gpa rows parsed', rows.length, 2);
+  approx('gpa value', calcGPA(rows).gpa, 3.5, 1e-9);
+  throws('gpa bad grade rejected', () => parseGpaLines('Maths | Z | 3'));
+  throws('gpa empty rejected', () => parseGpaLines('  '));
+  eq('sci brackets power', evaluateExpression('2*(3+4)^2'), 98);
+  eq('sci sqrt', evaluateExpression('sqrt(144)'), 12);
+  approx('sci sin degrees', evaluateExpression('sin(30)'), 0.5, 1e-12);
+  eq('sci log10', evaluateExpression('log(1000)'), 3);
+  eq('sci factorial', evaluateExpression('5!'), 120);
+  eq('sci modulo', evaluateExpression('17%5'), 2);
+  approx('sci pi', evaluateExpression('pi'), Math.PI, 1e-12);
+  eq('sci unary minus', evaluateExpression('-3+5'), 2);
+  eq('sci right assoc power', evaluateExpression('2^3^2'), 512);
+  throws('sci division by zero', () => evaluateExpression('1/0'));
+  throws('sci injection rejected', () => evaluateExpression('alert(1)'));
+  throws('sci trailing junk rejected', () => evaluateExpression('2+2 x'));
+  throws('sci sqrt negative rejected', () => evaluateExpression('sqrt(-1)'));
+}
+
+/* ---------- Night 6: Developer tools ---------- */
+console.log('\n[Night 6 Developer Tools]');
+{
+  const d = diffLines('a\nb\nc', 'a\nB\nc\nd');
+  eq('diff added', d.added, 2);
+  eq('diff removed', d.removed, 1);
+  eq('diff same', d.same, 2);
+  eq('diff identical', diffLines('x\ny', 'x\ny').added, 0);
+  const html = markdownToHtml('# Title\nHello **bold** and *italic*\n- one\n- two\n<script>alert(1)</script>');
+  ok('md heading', html.includes('<h1>Title</h1>'));
+  ok('md bold italic', html.includes('<strong>bold</strong>') && html.includes('<em>italic</em>'));
+  ok('md list', html.includes('<ul>') && html.includes('<li>one</li>'));
+  ok('md raw html escaped', !html.includes('<script>') && html.includes('&lt;script&gt;'));
+  ok('md safe link only', markdownToHtml('[x](https://example.com)').includes('href="https://example.com"'));
+  ok('md javascript link not linked', !markdownToHtml('[x](javascript:alert(1))').includes('href="javascript:'));
+  const table = buildMarkdownTable('Name | City\nAtta | Karachi');
+  eq('md table lines', table.split('\n').length, 3);
+  ok('md table header', table.startsWith('| Name | City |'));
+  ok('md table pads ragged rows', buildMarkdownTable('A | B | C\n1').split('\n')[2] === '| 1 |  |  |');
+  throws('md table empty rejected', () => buildMarkdownTable(' '));
+  eq('bytes to hex', bytesToHex(new Uint8Array([0, 255, 16]).buffer), '00ff10');
+  const shadow = buildBoxShadow({ x: 0, y: 8, blur: 24, spread: 0, color: '#000000', opacity: 25 });
+  eq('box shadow css', shadow, '0px 8px 24px 0px rgba(0, 0, 0, 0.25)');
+  ok('box shadow bad colour falls back', buildBoxShadow({ color: 'red;evil' }).includes('rgba(0, 0, 0,'));
+  eq('radius uniform', buildBorderRadius({ tl: 16, tr: 16, br: 16, bl: 16 }), '16px');
+  eq('radius corners', buildBorderRadius({ tl: 0, tr: 10, br: 20, bl: 30 }), '0px 10px 20px 30px');
+  eq('radius clamps negative', buildBorderRadius({ tl: -5, tr: -5, br: -5, bl: -5 }), '0px');
+}
+// SHA-256 of "abc" is a published test vector.
+{
+  const hex = await shaHex('SHA-256', new TextEncoder().encode('abc').buffer, globalThis.crypto.subtle);
+  eq('sha256 abc vector', hex, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+}
+
+/* ---------- Night 6: Web & contract tools ---------- */
+console.log('\n[Night 6 Web Tools]');
+{
+  const contract = buildContract({ type: 'freelance', partyA: 'Atta', partyB: 'Client', work: 'Build a website.', amount: 50000, currency: 'Rs', place: 'Karachi' });
+  ok('contract title', contract.startsWith('FREELANCE WORK AGREEMENT'));
+  ok('contract parties', contract.includes('Party A: Atta') && contract.includes('Party B: Client'));
+  ok('contract amount formatted', contract.includes('Rs 50,000'));
+  ok('contract not legal advice note', contract.includes('not legal advice'));
+  throws('contract missing party rejected', () => buildContract({ partyA: 'A', work: 'x' }));
+  throws('contract missing work rejected', () => buildContract({ partyA: 'A', partyB: 'B' }));
+  const c = countPageText('Hello world. This is NEXORA!');
+  eq('page words', c.words, 5);
+  eq('page sentences', c.sentences, 2);
+  eq('page empty words', countPageText('').words, 0);
+  const s = summarizeResources([
+    { initiatorType: 'script', transferSize: 1000 },
+    { initiatorType: 'script', transferSize: 500 },
+    { initiatorType: 'img', transferSize: 0 },
+  ]);
+  eq('page size total', s.totalBytes, 1500);
+  eq('page size measured', s.measuredCount, 2);
+  eq('page size top type', s.byType[0].type, 'script');
+  eq('format kb', formatBytes(1536), '1.5 KB');
+  eq('format mb', formatBytes(2 * 1024 * 1024), '2.00 MB');
+  const tech = detectTech({ generator: 'WordPress 6.5', scriptSrcs: ['https://x/wp-content/a.js', 'https://cdn/jquery.min.js'], htmlHints: '', charset: 'UTF-8' });
+  ok('detects wordpress', tech.some(t => t.name === 'WordPress'));
+  ok('detects jquery', tech.some(t => t.name === 'jQuery'));
+  eq('no signals no detections except charset', detectTech({ scriptSrcs: [], charset: '' }).length, 0);
+  ok('nextjs detected', detectTech({ hasNextData: true, scriptSrcs: [] }).some(t => t.name === 'Next.js'));
+}
+
+/* ---------- Registry integrity (Night 6) ---------- */
+console.log('\n[Registry]');
+{
+  eq('available count 87', AVAILABLE.length, 87);
+  eq('total entries 206', allTools().length, 206);
+  eq('coming soon 119', COMING_SOON.length, 119);
+  const ids = allTools().map(t => t.id);
+  eq('unique ids', new Set(ids).size, ids.length);
+  ok('every available has mount', AVAILABLE.every(t => typeof t.mount === 'function'));
+  ok('every available has name/desc/category', AVAILABLE.every(t => t.name && t.desc && t.category));
 }
 
 console.log(`\n==== ${pass} passed, ${fail} failed ====`);

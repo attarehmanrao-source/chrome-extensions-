@@ -6,7 +6,7 @@ dashboard. Tools are added in nightly batches, and a tool only appears as
 buttons — everything listed as "Coming in next update" is honestly not built
 yet.
 
-**30 tools available today.** The full plan covers 200 tools plus a few
+**87 tools available today.** The full plan covers 200 tools plus a few
 bonuses; the rest are listed in the dashboard as coming soon.
 
 ## Available tools (Night 1 — 2026-12-07)
@@ -57,6 +57,116 @@ alone — no `tabs` permission was added. Tab-dependent tools show a clear,
 honest message when the dashboard is opened outside the installed extension
 instead of inventing data.
 
+## Available tools (Night 3 — 2026-12-09)
+
+| # | Tool | Section | What it does |
+|---|------|---------|--------------|
+| 31 | Tab Manager | Tabs & Sessions | Lists all open tabs (title, favicon, URL) with search, switch and close |
+| 32 | Duplicate Tab Cleaner | Tabs & Sessions | Groups tabs on the same page and closes the extras, keeping the first or the active tab |
+| 33 | Session Saver | Tabs & Sessions | Saves the current window's web tabs as a named session; restores or deletes them later |
+| 34 | Reading Mode | Tabs & Sessions | Clean title/headings/paragraphs view of the current page, with font-size and width controls |
+| 35 | Link Extractor | Developer Toolbox | Every link on the current page, grouped internal/external, with copy-all and .txt download |
+| 36 | Image Downloader | Developer Toolbox | Lists images on the current page (size, alt text) and downloads the selected ones |
+| 37 | Dark Mode | Tabs & Sessions | Forces a dark look on the current tab (colour inversion, media inverted back), with a per-site remember option |
+| 38 | Flashcard Maker | Productivity | Decks and cards saved locally, flip/shuffle/study mode |
+| 39 | Citation Generator | Text & Reading | APA / MLA / Chicago citations from the details you enter — clearly labelled as generated from your fields |
+| 40 | HTML Formatter | Developer Toolbox | Own offline HTML indenter (no library, no CDN) |
+| 41 | CSS Formatter | Developer Toolbox | Own offline CSS indenter |
+| 42 | JavaScript Formatter | Developer Toolbox | Basic JS beautifier (indentation + spacing) — honestly labelled as basic, not a full parser |
+
+New permissions (Night 3, only for the tools that need them): `tabs`
+(Tab Manager, Duplicate Tab Cleaner and Session Saver need to see every
+tab's URL and title — `activeTab` alone only covers the active tab) and
+`downloads` (Image Downloader). Tools that touch the current tab show a
+clear, honest message when the dashboard is opened outside the installed
+extension instead of inventing data. The `chrome.tabs` /
+`chrome.scripting` / `chrome.downloads` calls themselves can only be
+verified in the real installed extension, not over plain HTTP — the
+user/parent should confirm them on first install.
+
+## Available tools (Night 4 — 2026-12-10)
+
+| # | Tool | Section | What it does |
+|---|------|---------|--------------|
+| 43 | Website Blocker | Tabs & Sessions | Blocks sites with declarativeNetRequest `block` rules (no host permissions needed); the background worker re-applies the list on install and browser start |
+| 44 | Tab Sleep Manager | Tabs & Sessions | Discards idle tabs to free memory — they stay in the tab bar and reload on click; active, pinned and chrome:// tabs are never slept |
+| 45 | Bookmark Organizer | Tabs & Sessions | All bookmarks with folder paths, duplicate groups by URL, search, delete |
+| 46 | Smart Screenshot | Developer Toolbox | Captures the visible tab as PNG/JPEG and saves it to downloads — honestly labelled as visible-area only, not full-page |
+| 47 | Font Identifier | Developer Toolbox | Lists the font families a page really uses, with sizes, weights and a sample |
+| 48 | Hashtag Analyzer | Social Toolkit | Local format check for a hashtag (characters, length, readability) — never claims live trend data |
+| 49 | Social Post Preview | Social Toolkit | Previews a post per platform, showing where it gets cut off |
+| 50 | Character Limit Checker | Social Toolkit | Checks text against every major platform's published character limit at once |
+| 51 | Dyslexia Friendly Reading Mode | Text & Reading | Roomy spacing, plain sans font and soft background on the current tab, toggle on/off |
+| 52 | Text Highlighter | Text & Reading | Highlights the current selection on a page and saves highlights per page for later restore |
+| 53 | Line Focus Reader | Text & Reading | Dims the page except one clear band that follows the mouse |
+| 54 | Speech to Text | Text & Reading | Chrome speech recognition with interim results and language choice; honest message where unsupported |
+| 55 | Online Dictionary | Text & Reading | Meanings, examples and synonyms from the free dictionaryapi.dev service (verified live: real definitions, 404 for unknown words) |
+| 56 | Word Pronunciation Tool | Text & Reading | Speaks a word aloud (Web Speech API) and shows its phonetic spelling from the same free dictionary |
+
+New permissions (Night 4, only for the tools that need them): `bookmarks`
+(Bookmark Organizer) and `declarativeNetRequest` (Website Blocker — the
+`block` action works without host permissions; redirect rules were
+deliberately avoided because they need host permissions and fail silently
+without them). One host permission was added for a single free API:
+`https://api.dictionaryapi.dev/*` (Online Dictionary + Word Pronunciation,
+no key, no account). The `chrome.tabs` / `chrome.scripting` /
+`chrome.bookmarks` / `chrome.declarativeNetRequest` / `chrome.downloads`
+calls themselves can only be verified in the real installed extension, not
+over plain HTTP — the user/parent should confirm them on first install.
+
+## Available tools (Night 5 — 2026-12-11)
+
+| # | Tool | Section | What it does |
+|---|------|---------|--------------|
+| 57 | Invoice Generator | Productivity | Items, tax, discount and part-payment totals; downloads a printable HTML invoice (print to PDF from the browser) |
+| 58 | Receipt Generator | Productivity | Simple payment receipt with copy and .txt download |
+| 59 | Business Email Signature Generator | Productivity | HTML signature with live preview, copy and download |
+| 60 | Salary Calculator | Calculators | Monthly salary to annual, weekly, daily and hourly pay, with deductions |
+| 61 | Currency Converter | Calculators | Real daily rates from the free open.er-api.com route (PKR included, verified live) — rate date always shown, never claimed as live trading prices |
+| 62 | GST and Tax Calculator | Calculators | Add tax to a price, or split tax already inside a price — you enter the rate |
+| 63 | Profit and Loss Calculator | Calculators | Profit/loss, margin and markup including extra costs |
+| 64 | Time Zone Converter | Calculators | Convert date/time between world zones; daylight saving handled by the browser |
+| 65 | Instagram Caption Formatter | Social Toolkit | Caption + clean hashtag block, checked against Instagram's 2,200-character / 30-hashtag limits |
+| 66 | YouTube Tag Generator | Social Toolkit | Tag ideas from your title and keywords, inside YouTube's 500-character limit — local suggestions, not trend data |
+| 67 | YouTube Thumbnail Downloader | Social Toolkit | Thumbnail sizes served by YouTube's own image server, from any video link |
+| 68 | Social Media Bio Generator | Social Toolkit | Bio options from role, city and interests, checked against platform limits |
+| 69 | Screen Recorder | Developer Toolbox | Record a tab, window or screen with Chrome's own picker; download the video — it never leaves your device |
+| 70 | SEO Analyzer | SEO Master | Honest on-page checks on the current tab (title, description, H1, alt text, canonical, viewport, HTTPS, OG, word count) with a simple checklist score — no ranking promise |
+
+New host permission (Night 5): `https://open.er-api.com/*` (Currency
+Converter only — free, no key, no account; rates by
+[ExchangeRate-API](https://www.exchangerate-api.com)). No new Chrome
+permissions. The Screen Recorder uses the browser's own screen-share picker,
+and the SEO Analyzer reads the current tab with the existing
+`activeTab` + `scripting` permissions.
+
+## Available tools (Night 6 — 2026-12-12)
+
+| # | Tool | Section | What it does |
+|---|------|---------|--------------|
+| 71 | Contract Drafting Helper | Productivity | Simple service/freelance/sale/rent agreement template — clearly not legal advice |
+| 72 | Website Word Counter | SEO Master | Visible words, characters, sentences and reading time of the current page |
+| 73 | Page Size Checker | SEO Master | Transferred bytes by resource type from the browser Performance API (a floor: cached/cross-origin may report 0) |
+| 74 | Website Technology Detector | SEO Master | WordPress/Shopify/React/Vue/etc. from real page signals; guesses labelled "likely" |
+| 75 | Loan EMI Calculator | Calculators | Monthly instalment, total payable and total interest |
+| 76 | Compound Interest Calculator | Calculators | Growth with compounding frequency and optional monthly additions |
+| 77 | Discount Calculator | Calculators | One or two stacked discounts, saved amount and effective % |
+| 78 | Split Bill Calculator | Calculators | Bill + tip split fairly per person |
+| 79 | Grade Calculator | Calculators | Percentage and letter grade from marks (bands stated in the tool) |
+| 80 | GPA Calculator | Calculators | 4.0-scale GPA from subjects, grades and credit hours |
+| 81 | Scientific Calculator | Calculators | Own expression parser (brackets, powers, trig in degrees, log, factorial) — never eval |
+| 82 | Text Diff Checker | Developer Toolbox | Line-by-line added/removed/unchanged comparison |
+| 83 | Markdown Previewer | Developer Toolbox | Formatted preview; raw HTML escaped, never run |
+| 84 | Markdown Table Generator | Developer Toolbox | Simple rows to a clean Markdown table |
+| 85 | File Checksum Calculator | Developer Toolbox | SHA-256/384/512 of a file or text via WebCrypto, on-device (no MD5 — browsers do not provide it) |
+| 86 | CSS Shadow Generator | Developer Toolbox | Box-shadow sliders with live preview and copyable CSS |
+| 87 | Border Radius Playground | Developer Toolbox | Corner-by-corner border-radius with live preview |
+
+No new permissions (Night 6): the three current-tab tools reuse the existing
+`activeTab` + `scripting` permissions; everything else is local. New real
+screenshots: `night6-dashboard-desktop.png`, `night6-scientific-desktop.png`,
+`night6-diff-desktop.png`, `night6-checksum-mobile.png`.
+
 Everything runs locally in your browser. Notes, to-dos, favorites, recently
 used tools and recent colours are stored with `chrome.storage.local` and never
 leave your device.
@@ -81,7 +191,7 @@ Every tool opens in its own clean, dedicated view.
 ## Tests
 
 ```sh
-node tests/run-tests.mjs        # 209 pure-logic checks — must all pass
+node tests/run-tests.mjs        # 566 pure-logic checks — must all pass
 python3 tests/verify-qr.py      # QR matrices vs the reference `qrcode` library
 ```
 
@@ -96,7 +206,12 @@ mask choice all match.
 extension in Chrome (`dashboard-desktop.png`, `qr-tool-mobile.png`,
 `night2-dashboard-desktop.png`, `night2-pomodoro-desktop.png`,
 `night2-contrast-desktop.png`, `night2-csv-desktop.png`,
-`night2-emoji-mobile.png`). None are fabricated. (Binary files are uploaded separately — the GitHub
+`night2-emoji-mobile.png`, `night3-dashboard-desktop.png`,
+`night3-tab-manager-desktop.png`, `night3-flashcards-desktop.png`,
+`night3-html-formatter-desktop.png`, `night3-citation-desktop.png`,
+`night3-dark-mode-mobile.png`). New in Night 4: `night4-dashboard-desktop.png`,
+`night4-blocker-desktop.png`, `night4-dictionary-desktop.png`,
+`night4-dictionary-mobile.png`, `night4-tab-sleep-desktop.png`. None are fabricated. (Binary files are uploaded separately — the GitHub
 connector used for the nightly push handles text files only, so the
 screenshots and the PNG icons land in the repo with the next
 binary-capable upload; until then the folder may look empty in a fresh
