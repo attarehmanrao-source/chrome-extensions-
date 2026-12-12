@@ -6,7 +6,7 @@ dashboard. Tools are added in nightly batches, and a tool only appears as
 buttons — everything listed as "Coming in next update" is honestly not built
 yet.
 
-**87 tools available today.** The full plan covers 200 tools plus a few
+**102 tools available today.** The full plan covers 200 tools plus a few
 bonuses; the rest are listed in the dashboard as coming soon.
 
 ## Available tools (Night 1 — 2026-12-07)
@@ -167,6 +167,31 @@ No new permissions (Night 6): the three current-tab tools reuse the existing
 screenshots: `night6-dashboard-desktop.png`, `night6-scientific-desktop.png`,
 `night6-diff-desktop.png`, `night6-checksum-mobile.png`.
 
+## Available tools (Night 7 — 2026-12-13)
+
+| # | Tool | Section | What it does |
+|---|------|---------|--------------|
+| 88 | Email Template Library | Productivity | 10 ready-made email templates with {name}/{topic} placeholders filled live |
+| 89 | Email Subject Line Tester | Productivity | Length, caps, punctuation and spam-word checks with an honest score |
+| 90 | Readability Score Analyzer | Text & Reading | Flesch Reading Ease and Flesch-Kincaid grade from your text |
+| 91 | Repetition Detector | Text & Reading | Repeated words and phrases, stopwords ignored |
+| 92 | Passive Voice Detector | Text & Reading | Pattern-based passive-voice finder, honestly labelled as a helper |
+| 93 | CSV Duplicate Row Finder | Developer Toolbox | Duplicate groups with counts, deduped CSV download |
+| 94 | CSV Data Cleaner | Developer Toolbox | Trim cells, drop empty/duplicate rows, cleaned CSV out |
+| 95 | CSV Column Mapper | Developer Toolbox | Rename and reorder columns with an "Old -> New" mapping |
+| 96 | Data Format Converter | Developer Toolbox | JSON, CSV, YAML and Markdown table conversions, locally |
+| 97 | MIME Type Inspector | Developer Toolbox | Extension lookup (82 types) plus magic-byte file detection |
+| 98 | SVG Optimizer | Developer Toolbox | Strips comments/metadata/editor data, keeps viewBox, reports bytes saved |
+| 99 | Favicon Preview Tester | Developer Toolbox | Preview an image at 16-180px on light and dark, copyable link tags |
+| 100 | Fuel Cost Estimator | Calculators | Litres, total cost and per-person split from distance and mileage |
+| 101 | Savings Goal Planner | Calculators | Months to goal and required monthly saving, optional interest |
+| 102 | Subscription Renewal Tracker | Calculators | Renewals saved locally, true monthly/yearly cost, due-soon list |
+
+No new permissions (Night 7): every tool is local; subscriptions are stored
+with `chrome.storage.local` like notes and to-dos. New real screenshots:
+`night7-dashboard-desktop.png`, `night7-readability-desktop.png`,
+`night7-csv-cleaner-desktop.png`, `night7-subscriptions-mobile.png`.
+
 Everything runs locally in your browser. Notes, to-dos, favorites, recently
 used tools and recent colours are stored with `chrome.storage.local` and never
 leave your device.
@@ -191,7 +216,7 @@ Every tool opens in its own clean, dedicated view.
 ## Tests
 
 ```sh
-node tests/run-tests.mjs        # 566 pure-logic checks — must all pass
+node tests/run-tests.mjs        # 634 pure-logic checks — must all pass
 python3 tests/verify-qr.py      # QR matrices vs the reference `qrcode` library
 ```
 

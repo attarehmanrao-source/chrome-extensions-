@@ -47,6 +47,9 @@ import { analyzeSeo } from '../js/tools/seo-analyzer.js';
 import { calcEMI, calcCompound, calcDiscount, calcSplitBill, calcGrade, parseGpaLines, calcGPA, evaluateExpression } from '../js/tools/night6-calculators.js';
 import { diffLines, markdownToHtml, buildMarkdownTable, bytesToHex, shaHex, buildBoxShadow, buildBorderRadius } from '../js/tools/night6-dev.js';
 import { buildContract, countPageText, summarizeResources, formatBytes, detectTech } from '../js/tools/night6-web.js';
+import { EMAIL_TEMPLATES, fillTemplate, analyzeSubjectLine, countSyllables, analyzeReadability, findRepetitions, findPassiveVoice } from '../js/tools/night7-writing.js';
+import { toCSV, findDuplicateRows, cleanCSVRows, parseMapping, mapCSVColumns, convertData, mimeForExtension, inspectFileSignature, optimizeSVG, faviconSizes, buildFaviconLinks } from '../js/tools/night7-data.js';
+import { calcFuelCost, planSavings, requiredMonthly, createSubscription, monthlyEquivalent, totalMonthlyCost, daysUntil, upcomingRenewals, addSubscription, deleteSubscription } from '../js/tools/night7-finance.js';
 import { AVAILABLE, COMING_SOON, allTools } from '../js/registry.js';
 
 let pass = 0, fail = 0;
@@ -1092,12 +1095,114 @@ console.log('\n[Night 6 Web Tools]');
   ok('nextjs detected', detectTech({ hasNextData: true, scriptSrcs: [] }).some(t => t.name === 'Next.js'));
 }
 
-/* ---------- Registry integrity (Night 6) ---------- */
+
+/* ---------- Night 7: Writing & email tools ---------- */
+console.log('\n[Night 7 Writing Tools]');
+{
+  ok('email templates at least 8', EMAIL_TEMPLATES.length >= 8);
+  eq('fill template placeholders', fillTemplate('Hello {name}, about {topic}', { name: 'Ali', topic: 'the launch' }), 'Hello Ali, about the launch');
+  eq('fill template unknown left as-is', fillTemplate('Hi {name} {missing}', { name: 'Ali' }), 'Hi Ali {missing}');
+  const good = analyzeSubjectLine('Meeting notes and next steps for Tuesday');
+  ok('good subject scores high', good.score >= 80, 'score=' + good.score);
+  const spammy = analyzeSubjectLine('Re: FREE!!! WINNER guaranteed $$$ act now');
+  ok('spammy subject scores low', spammy.score < 50, 'score=' + spammy.score);
+  ok('spammy subject issues listed', spammy.issues.length >= 3);
+  eq('empty subject score zero', analyzeSubjectLine('').score, 0);
+  eq('syllables hello', countSyllables('hello'), 2);
+  eq('syllables computer', countSyllables('computer'), 3);
+  const read = analyzeReadability('The cat sat on the mat. The dog ran fast.');
+  eq('readability words', read.words, 10);
+  eq('readability sentences', read.sentences, 2);
+  ok('readability easy text high flesch', read.fleschReadingEase > 90);
+  throws('readability empty rejected', () => analyzeReadability('  '));
+  const rep = findRepetitions('clear writing is clear writing and clear writing wins');
+  ok('repetition finds clear', rep.repeated.some(r => r.word === 'clear' && r.count === 3));
+  ok('repetition finds phrase', rep.repeatedPhrases.some(r => r.phrase === 'clear writing'));
+  const passive = findPassiveVoice('The report was written by Ali. Ali wrote it.');
+  eq('passive count', passive.passiveCount, 1);
+  eq('passive pct', passive.passivePct, 50);
+  eq('passive none in active text', findPassiveVoice('Ali wrote the report.').passiveCount, 0);
+}
+
+/* ---------- Night 7: Data & developer tools ---------- */
+console.log('\n[Night 7 Data Tools]');
+{
+  eq('csv quoting', toCSV([['a', 'b,c'], ['x"y', 'line\nbreak']]), 'a,"b,c"\n"x""y","line\nbreak"');
+  const dup = findDuplicateRows([['name', 'city'], ['Ali', 'Karachi'], ['Sara', 'Lahore'], ['Ali', 'Karachi']]);
+  eq('dup groups', dup.duplicateGroups.length, 1);
+  eq('dup extra count', dup.duplicateRowCount, 1);
+  eq('dup unique rows', dup.uniqueRows, 2);
+  eq('dup case option', findDuplicateRows([['h'], ['Ali'], ['ali']], { ignoreCase: true }).duplicateRowCount, 1);
+  const cleaned = cleanCSVRows([[' name ', 'city'], [' Ali ', ' Karachi '], ['', ''], ['Ali', 'Karachi']], { removeDuplicateRows: true });
+  eq('cleaner removes empty row', cleaned.removedEmpty, 1);
+  eq('cleaner removes duplicate after trim', cleaned.removedDuplicates, 1);
+  eq('cleaner header trimmed', cleaned.rows[0][0], 'name');
+  const mapping = parseMapping('name -> Full Name\ncity -> City');
+  eq('mapping parsed', mapping.length, 2);
+  const mapped = mapCSVColumns([['name', 'age', 'city'], ['Ali', '28', 'Karachi']], mapping);
+  eq('mapper header order', mapped[0], ['Full Name', 'City']);
+  eq('mapper values', mapped[1], ['Ali', 'Karachi']);
+  throws('mapper missing column rejected', () => mapCSVColumns([['name'], ['Ali']], [{ from: 'city', to: 'City' }]));
+  eq('json to csv', convertData('[{"a":1,"b":"x"}]', 'json', 'csv'), 'a,b\n1,x');
+  ok('csv to json', convertData('a,b\n1,x', 'csv', 'json').includes('"a": "1"'));
+  ok('json to yaml', convertData('{"name":"Ali","age":28}', 'json', 'yaml').includes('name: Ali'));
+  ok('csv to markdown', convertData('a,b\n1,x', 'csv', 'markdown').includes('| a | b |'));
+  throws('bad conversion rejected', () => convertData('x', 'yaml', 'json'));
+  throws('invalid json rejected', () => convertData('{bad', 'json', 'csv'));
+  eq('mime png', mimeForExtension('photo.PNG'), 'image/png');
+  eq('mime pdf', mimeForExtension('.pdf'), 'application/pdf');
+  eq('mime unknown null', mimeForExtension('file.zzzqq'), null);
+  eq('signature png', inspectFileSignature(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])).extension, 'png');
+  eq('signature pdf', inspectFileSignature(new TextEncoder().encode('%PDF-1.7')).extension, 'pdf');
+  const svg = optimizeSVG('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100.12345 100"><!-- note --><rect width="10.12345"/></svg>');
+  ok('svg comment removed', !svg.svg.includes('note'));
+  ok('svg viewBox kept', svg.svg.includes('viewBox'));
+  ok('svg smaller', svg.optimizedBytes < svg.originalBytes);
+  throws('non-svg rejected', () => optimizeSVG('<html></html>'));
+  eq('favicon sizes', faviconSizes(), [16, 32, 48, 64, 128, 180]);
+  ok('favicon links include apple touch', buildFaviconLinks('favicon.png').includes('apple-touch-icon'));
+}
+
+/* ---------- Night 7: Finance tools ---------- */
+console.log('\n[Night 7 Finance Tools]');
+{
+  const fuel = calcFuelCost({ distanceKm: 120, mileageKmPerLitre: 15, pricePerLitre: 280, passengers: 4 });
+  eq('fuel litres', fuel.litres, 8);
+  eq('fuel total', fuel.totalCost, 2240);
+  eq('fuel per person', fuel.costPerPerson, 560);
+  eq('fuel consumption style', calcFuelCost({ distanceKm: 200, consumptionPer100Km: 8, pricePerLitre: 300 }).litres, 16);
+  throws('fuel zero distance rejected', () => calcFuelCost({ distanceKm: 0, mileageKmPerLitre: 15, pricePerLitre: 280 }));
+  throws('fuel missing efficiency rejected', () => calcFuelCost({ distanceKm: 100, pricePerLitre: 280 }));
+  const plan = planSavings({ goal: 120000, saved: 20000, monthly: 5000 });
+  eq('savings months', plan.monthsNeeded, 20);
+  eq('savings remaining', plan.remaining, 100000);
+  eq('savings unreachable null', planSavings({ goal: 100000, saved: 0, monthly: 0 }).monthsNeeded, null);
+  ok('savings interest helps', planSavings({ goal: 120000, saved: 20000, monthly: 5000, annualRatePct: 10 }).monthsNeeded < 20);
+  eq('required monthly plain', requiredMonthly({ goal: 120000, saved: 20000, months: 20 }), 5000);
+  const sub = createSubscription({ id: 's1', name: 'Hosting', amount: 1200, cycle: 'yearly', nextDate: '2027-01-15' });
+  eq('subscription monthly equivalent', monthlyEquivalent(sub), 100);
+  eq('subscription weekly equivalent', monthlyEquivalent(createSubscription({ name: 'Gym', amount: 300, cycle: 'weekly', nextDate: '2026-12-20' })), 1300);
+  eq('total monthly cost', totalMonthlyCost([sub, createSubscription({ name: 'Music', amount: 500, cycle: 'monthly', nextDate: '2026-12-20' })]), 600);
+  eq('days until', daysUntil('2026-12-20', '2026-12-13'), 7);
+  const list = addSubscription([], sub);
+  eq('add subscription', list.length, 1);
+  throws('duplicate subscription id rejected', () => addSubscription(list, sub));
+  eq('delete subscription', deleteSubscription(list, 's1').length, 0);
+  const upcoming = upcomingRenewals([
+    createSubscription({ id: 'a', name: 'A', amount: 100, cycle: 'monthly', nextDate: '2026-12-25' }),
+    createSubscription({ id: 'b', name: 'B', amount: 100, cycle: 'monthly', nextDate: '2027-03-01' }),
+  ], '2026-12-13', 30);
+  eq('upcoming within 30 days', upcoming.length, 1);
+  throws('bad subscription cycle rejected', () => createSubscription({ name: 'X', amount: 100, cycle: 'daily', nextDate: '2026-12-20' }));
+  throws('bad subscription date rejected', () => createSubscription({ name: 'X', amount: 100, cycle: 'monthly', nextDate: '20-12-2026' }));
+}
+
+/* ---------- Registry integrity (Night 7) ---------- */
 console.log('\n[Registry]');
 {
-  eq('available count 87', AVAILABLE.length, 87);
+  eq('available count 102', AVAILABLE.length, 102);
   eq('total entries 206', allTools().length, 206);
-  eq('coming soon 119', COMING_SOON.length, 119);
+  eq('coming soon 104', COMING_SOON.length, 104);
   const ids = allTools().map(t => t.id);
   eq('unique ids', new Set(ids).size, ids.length);
   ok('every available has mount', AVAILABLE.every(t => typeof t.mount === 'function'));

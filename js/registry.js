@@ -48,6 +48,9 @@ import { screenRecorderMeta, mountScreenRecorder } from './tools/screen-recorder
 import { seoAnalyzerMeta, mountSeoAnalyzer } from './tools/seo-analyzer.js';
 import { emiMeta, compoundMeta, discountMeta, splitBillMeta, gradeMeta, gpaMeta, scientificMeta, mountEMI, mountCompound, mountDiscount, mountSplitBill, mountGrade, mountGPA, mountScientific } from './tools/night6-calculators.js';
 import { textDiffMeta, markdownPreviewMeta, markdownTableMeta, checksumMeta, shadowMeta, radiusMeta, mountTextDiff, mountMarkdownPreview, mountMarkdownTable, mountChecksum, mountShadow, mountRadius } from './tools/night6-dev.js';
+import { emailTemplateMeta, emailSubjectMeta, readabilityMeta, repetitionMeta, passiveVoiceMeta, mountEmailTemplates, mountEmailSubject, mountReadability, mountRepetition, mountPassiveVoice } from './tools/night7-writing.js';
+import { csvDuplicateMeta, csvCleanerMeta, csvMapperMeta, dataFormatMeta, mimeMeta, svgOptimizerMeta, faviconMeta, mountCSVDuplicates, mountCSVCleaner, mountCSVMapper, mountDataFormat, mountMime, mountSVGOptimizer, mountFavicon } from './tools/night7-data.js';
+import { fuelCostMeta, savingsGoalMeta, subscriptionMeta, mountFuelCost, mountSavingsGoal, mountSubscriptions } from './tools/night7-finance.js';
 import { contractMeta, websiteWordMeta, pageSizeMeta, techDetectorMeta, mountContract, mountWebsiteWordCounter, mountPageSize, mountTechDetector } from './tools/night6-web.js';
 
 export const SECTIONS = [
@@ -151,6 +154,21 @@ export const AVAILABLE = [
   { ...checksumMeta, mount: mountChecksum },
   { ...shadowMeta, mount: mountShadow },
   { ...radiusMeta, mount: mountRadius },
+  { ...emailTemplateMeta, mount: mountEmailTemplates },
+  { ...emailSubjectMeta, mount: mountEmailSubject },
+  { ...readabilityMeta, mount: mountReadability },
+  { ...repetitionMeta, mount: mountRepetition },
+  { ...passiveVoiceMeta, mount: mountPassiveVoice },
+  { ...csvDuplicateMeta, mount: mountCSVDuplicates },
+  { ...csvCleanerMeta, mount: mountCSVCleaner },
+  { ...csvMapperMeta, mount: mountCSVMapper },
+  { ...dataFormatMeta, mount: mountDataFormat },
+  { ...mimeMeta, mount: mountMime },
+  { ...svgOptimizerMeta, mount: mountSVGOptimizer },
+  { ...faviconMeta, mount: mountFavicon },
+  { ...fuelCostMeta, mount: mountFuelCost },
+  { ...savingsGoalMeta, mount: mountSavingsGoal },
+  { ...subscriptionMeta, mount: mountSubscriptions },
 ].map(t => ({ ...t, available: true }));
 
 /* [id, name, section, short description] — every remaining spec tool. */
@@ -168,10 +186,8 @@ const SOON_ROWS = [
   ['ai-transcript-summarizer', 'AI YouTube Transcript Summarizer', 'productivity', 'Summarize transcripts — only with a genuine free AI route.'],
   ['email-inbox-cleaner', 'Email Inbox Cleaner', 'productivity', 'Organise a pasted or exported email list.'],
   ['email-attachment-finder', 'Email Attachment Finder', 'productivity', 'Find attachments in an exported mailbox list.'],
-  ['email-template-library', 'Email Template Library', 'productivity', 'Ready-made email templates.'],
   ['email-followup-tracker', 'Email Follow-up Tracker', 'productivity', 'Track who still needs a reply.'],
   ['email-readability-analyzer', 'Email Readability Analyzer', 'productivity', 'Score how easy an email is to read.'],
-  ['email-subject-tester', 'Email Subject Line Tester', 'productivity', 'Test subject lines before sending.'],
   ['email-link-checker', 'Email Link Checker', 'productivity', 'Check the links inside an email.'],
   ['email-html-previewer', 'Email HTML Previewer', 'productivity', 'Preview email HTML safely.'],
   ['mail-merge-assistant', 'Mail Merge Assistant', 'productivity', 'Personalise one message for many people.'],
@@ -217,15 +233,8 @@ const SOON_ROWS = [
   ['element-dimension-viewer', 'Element Dimension Viewer', 'developer', 'See any element’s size on the page.'],
   ['layout-grid-overlay', 'Layout Grid Overlay', 'developer', 'Overlay a grid on the page to check alignment.'],
   ['flexbox-inspector', 'Flexbox Inspector', 'developer', 'Inspect flexbox layouts live.'],
-  ['svg-optimizer', 'SVG Optimizer', 'developer', 'Shrink SVG files without changing how they look.'],
-  ['favicon-preview-tester', 'Favicon Preview Tester', 'developer', 'Preview a favicon at real sizes.'],
   ['image-metadata-inspector', 'Image Metadata Inspector', 'developer', 'Read EXIF and metadata from an image.'],
   ['web-font-preview-studio', 'Web Font Preview Studio', 'developer', 'Preview fonts before using them.'],
-  ['csv-column-mapper', 'CSV Column Mapper', 'developer', 'Rename and reorder CSV columns.'],
-  ['csv-duplicate-finder', 'CSV Duplicate Row Finder', 'developer', 'Find duplicate rows in a CSV file.'],
-  ['csv-data-cleaner', 'CSV Data Cleaner', 'developer', 'Clean messy CSV data.'],
-  ['mime-type-inspector', 'MIME Type Inspector', 'developer', 'Identify a file’s real type.'],
-  ['data-format-converter', 'Data Format Converter', 'developer', 'Convert between JSON, CSV, YAML and more.'],
   // SEO Master
   ['speed-checker', 'Website Speed Checker', 'seo', 'Measure page speed — only with a real free data route.'],
   ['broken-link-checker', 'Broken Link Checker', 'seo', 'Find broken links on a page.'],
@@ -234,11 +243,8 @@ const SOON_ROWS = [
   // Calculators
   ['distance-converter', 'Distance Converter', 'calculators', 'Convert distances between units.'],
   ['temperature-converter', 'Temperature Converter', 'calculators', 'Convert between °C, °F and K.'],
-  ['fuel-cost-estimator', 'Fuel Cost Estimator', 'calculators', 'Estimate fuel cost for a trip.'],
   ['monthly-budget-tracker', 'Monthly Budget Tracker', 'calculators', 'Track income and spending each month.'],
   ['expense-categorizer', 'Expense Categorizer', 'calculators', 'Sort expenses into categories.'],
-  ['subscription-tracker', 'Subscription Renewal Tracker', 'calculators', 'Track renewals so nothing surprises you.'],
-  ['savings-goal-planner', 'Savings Goal Planner', 'calculators', 'Plan how to reach a savings target.'],
   ['net-worth-worksheet', 'Net Worth Worksheet', 'calculators', 'Assets minus liabilities, in one sheet.'],
   ['financial-goal-dashboard', 'Financial Goal Dashboard', 'calculators', 'All your money goals in one view.'],
   // Text & Reading
@@ -247,9 +253,6 @@ const SOON_ROWS = [
   ['story-plot-planner', 'Story Plot Planner', 'text', 'Plan a story’s plot and characters.'],
   ['headline-idea-generator', 'Headline Idea Generator', 'text', 'Headline ideas for articles and posts.'],
   ['tone-converter', 'Tone Converter', 'text', 'Shift writing between formal and friendly tones.'],
-  ['passive-voice-detector', 'Passive Voice Detector', 'text', 'Find passive voice in your writing.'],
-  ['readability-analyzer', 'Readability Score Analyzer', 'text', 'Score how easy text is to read.'],
-  ['repetition-detector', 'Repetition Detector', 'text', 'Find repeated words and phrases.'],
   ['sentence-shortener', 'Sentence Shortener', 'text', 'Shorten long sentences.'],
   ['inclusive-language-checker', 'Inclusive Language Checker', 'text', 'Flag language that could exclude readers.'],
   ['writing-goal-tracker', 'Writing Goal Tracker', 'text', 'Track daily writing targets.'],
