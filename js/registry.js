@@ -52,6 +52,9 @@ import { emailTemplateMeta, emailSubjectMeta, readabilityMeta, repetitionMeta, p
 import { csvDuplicateMeta, csvCleanerMeta, csvMapperMeta, dataFormatMeta, mimeMeta, svgOptimizerMeta, faviconMeta, mountCSVDuplicates, mountCSVCleaner, mountCSVMapper, mountDataFormat, mountMime, mountSVGOptimizer, mountFavicon } from './tools/night7-data.js';
 import { fuelCostMeta, savingsGoalMeta, subscriptionMeta, mountFuelCost, mountSavingsGoal, mountSubscriptions } from './tools/night7-finance.js';
 import { contractMeta, websiteWordMeta, pageSizeMeta, techDetectorMeta, mountContract, mountWebsiteWordCounter, mountPageSize, mountTechDetector } from './tools/night6-web.js';
+import { outlineMeta, headlineMeta, writingGoalMeta, studyScheduleMeta, examCountdownMeta, quizMeta, mountOutline, mountHeadlines, mountWritingGoal, mountStudySchedule, mountExamCountdown, mountQuiz } from './tools/night8-writing.js';
+import { shoppingMeta, unitPriceMeta, warrantyMeta, returnDeadlineMeta, agendaMeta, mountShopping, mountUnitPrice, mountWarranties, mountReturnDeadline, mountAgenda } from './tools/night8-life.js';
+import { budgetMeta, expenseCategorizerMeta, netWorthMeta, distanceMeta, temperatureMeta, mountBudget, mountExpenseCategorizer, mountNetWorth, mountDistance, mountTemperature } from './tools/night8-finance.js';
 
 export const SECTIONS = [
   { id: 'dashboard', name: 'Dashboard', icon: 'home' },
@@ -169,6 +172,22 @@ export const AVAILABLE = [
   { ...fuelCostMeta, mount: mountFuelCost },
   { ...savingsGoalMeta, mount: mountSavingsGoal },
   { ...subscriptionMeta, mount: mountSubscriptions },
+  { ...outlineMeta, mount: mountOutline },
+  { ...headlineMeta, mount: mountHeadlines },
+  { ...writingGoalMeta, mount: mountWritingGoal },
+  { ...studyScheduleMeta, mount: mountStudySchedule },
+  { ...examCountdownMeta, mount: mountExamCountdown },
+  { ...quizMeta, mount: mountQuiz },
+  { ...shoppingMeta, mount: mountShopping },
+  { ...unitPriceMeta, mount: mountUnitPrice },
+  { ...warrantyMeta, mount: mountWarranties },
+  { ...returnDeadlineMeta, mount: mountReturnDeadline },
+  { ...agendaMeta, mount: mountAgenda },
+  { ...budgetMeta, mount: mountBudget },
+  { ...expenseCategorizerMeta, mount: mountExpenseCategorizer },
+  { ...netWorthMeta, mount: mountNetWorth },
+  { ...distanceMeta, mount: mountDistance },
+  { ...temperatureMeta, mount: mountTemperature },
 ].map(t => ({ ...t, available: true }));
 
 /* [id, name, section, short description] — every remaining spec tool. */
@@ -202,12 +221,8 @@ const SOON_ROWS = [
   ['academic-paper-organizer', 'Academic Paper Organizer', 'productivity', 'Organise papers and notes.'],
   ['research-timeline-builder', 'Research Timeline Builder', 'productivity', 'Build a timeline of events.'],
   ['knowledge-graph-builder', 'Knowledge Graph Builder', 'productivity', 'Map how ideas connect.'],
-  ['shopping-list-organizer', 'Shopping List Organizer', 'productivity', 'Organise shopping lists by store.'],
   ['product-spec-comparator', 'Product Specification Comparator', 'productivity', 'Compare product specs side by side.'],
-  ['unit-price-comparator', 'Unit Price Comparator', 'productivity', 'Find the cheaper per-unit price.'],
   ['shopping-budget-planner', 'Shopping Budget Planner', 'productivity', 'Plan spending before you shop.'],
-  ['warranty-expiry-tracker', 'Warranty Expiry Tracker', 'productivity', 'Track when warranties end.'],
-  ['return-deadline-reminder', 'Return Deadline Reminder', 'productivity', 'Never miss a return window.'],
   ['product-review-organizer', 'Product Review Organizer', 'productivity', 'Keep product reviews in one place.'],
   ['size-conversion-assistant', 'Size Conversion Assistant', 'productivity', 'Convert clothing and shoe sizes.'],
   ['shopping-list-price-calculator', 'Shopping List Price Calculator', 'productivity', 'Total up a shopping list.'],
@@ -217,7 +232,6 @@ const SOON_ROWS = [
   ['flight-details-organizer', 'Flight Details Organizer', 'productivity', 'Keep flight details in one place.'],
   ['hotel-booking-organizer', 'Hotel Booking Organizer', 'productivity', 'Keep hotel bookings in one place.'],
   ['travel-expense-splitter', 'Travel Expense Splitter', 'productivity', 'Split trip costs fairly.'],
-  ['meeting-agenda-builder', 'Meeting Agenda Builder', 'productivity', 'Build a meeting agenda in minutes.'],
   ['event-countdown-planner', 'Event Countdown Planner', 'productivity', 'Plan events with countdowns.'],
   // PDF Master
   ['pdf-viewer', 'PDF Viewer', 'pdf', 'Open and read PDFs in the dashboard.'],
@@ -241,24 +255,13 @@ const SOON_ROWS = [
   ['domain-info', 'Domain Information Checker', 'seo', 'Domain details — only with a real free data route.'],
   // Social Toolkit
   // Calculators
-  ['distance-converter', 'Distance Converter', 'calculators', 'Convert distances between units.'],
-  ['temperature-converter', 'Temperature Converter', 'calculators', 'Convert between °C, °F and K.'],
-  ['monthly-budget-tracker', 'Monthly Budget Tracker', 'calculators', 'Track income and spending each month.'],
-  ['expense-categorizer', 'Expense Categorizer', 'calculators', 'Sort expenses into categories.'],
-  ['net-worth-worksheet', 'Net Worth Worksheet', 'calculators', 'Assets minus liabilities, in one sheet.'],
   ['financial-goal-dashboard', 'Financial Goal Dashboard', 'calculators', 'All your money goals in one view.'],
   // Text & Reading
   ['website-translator', 'Website Translator', 'text', 'Translate page text in the browser.'],
-  ['outline-builder', 'Outline Builder', 'text', 'Build an outline for any piece of writing.'],
   ['story-plot-planner', 'Story Plot Planner', 'text', 'Plan a story’s plot and characters.'],
-  ['headline-idea-generator', 'Headline Idea Generator', 'text', 'Headline ideas for articles and posts.'],
   ['tone-converter', 'Tone Converter', 'text', 'Shift writing between formal and friendly tones.'],
   ['sentence-shortener', 'Sentence Shortener', 'text', 'Shorten long sentences.'],
   ['inclusive-language-checker', 'Inclusive Language Checker', 'text', 'Flag language that could exclude readers.'],
-  ['writing-goal-tracker', 'Writing Goal Tracker', 'text', 'Track daily writing targets.'],
-  ['study-schedule-planner', 'Study Schedule Planner', 'text', 'Plan study sessions around exams.'],
-  ['exam-countdown', 'Exam Countdown', 'text', 'Count down to exam day.'],
-  ['quiz-question-builder', 'Quiz Question Builder', 'text', 'Build quiz questions from your notes.'],
   ['spaced-repetition-scheduler', 'Spaced Repetition Scheduler', 'text', 'Review at the right time to remember more.'],
   ['lecture-notes-organizer', 'Lecture Notes Organizer', 'text', 'Organise notes by lecture and subject.'],
   ['math-equation-solver', 'Math Equation Solver', 'text', 'Solve equations step by step.'],

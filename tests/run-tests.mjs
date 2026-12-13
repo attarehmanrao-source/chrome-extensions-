@@ -50,6 +50,9 @@ import { buildContract, countPageText, summarizeResources, formatBytes, detectTe
 import { EMAIL_TEMPLATES, fillTemplate, analyzeSubjectLine, countSyllables, analyzeReadability, findRepetitions, findPassiveVoice } from '../js/tools/night7-writing.js';
 import { toCSV, findDuplicateRows, cleanCSVRows, parseMapping, mapCSVColumns, convertData, mimeForExtension, inspectFileSignature, optimizeSVG, faviconSizes, buildFaviconLinks } from '../js/tools/night7-data.js';
 import { calcFuelCost, planSavings, requiredMonthly, createSubscription, monthlyEquivalent, totalMonthlyCost, daysUntil, upcomingRenewals, addSubscription, deleteSubscription } from '../js/tools/night7-finance.js';
+import { buildOutline, generateHeadlines, writingGoalProgress, logWritingWords, parseSubjects, planStudySchedule, examCountdown, buildQuiz, scoreQuiz } from '../js/tools/night8-writing.js';
+import { createShoppingItem, addShoppingItem, toggleShoppingItem, deleteShoppingItem, groupShoppingByStore, shoppingTotals, parseUnitPriceLines, compareUnitPrices, createWarranty, warrantyStatus, addWarranty, deleteWarranty, returnDeadline, buildAgenda } from '../js/tools/night8-life.js';
+import { createBudgetEntry, addBudgetEntry, deleteBudgetEntry, summarizeBudget, categorizeExpense, categorizeExpenses, calcNetWorth, convertDistance, convertTemperatureValue } from '../js/tools/night8-finance.js';
 import { AVAILABLE, COMING_SOON, allTools } from '../js/registry.js';
 
 let pass = 0, fail = 0;
@@ -1197,12 +1200,141 @@ console.log('\n[Night 7 Finance Tools]');
   throws('bad subscription date rejected', () => createSubscription({ name: 'X', amount: 100, cycle: 'monthly', nextDate: '20-12-2026' }));
 }
 
-/* ---------- Registry integrity (Night 7) ---------- */
+
+/* ---------- Night 8: Writing & study tools ---------- */
+console.log('\n[Night 8 Writing Tools]');
+{
+  const ol = buildOutline({ title: 'Plan', lines: 'Intro\nBody\n  Point A\n  Point B\nEnd' });
+  eq('outline items', ol.items.length, 5);
+  eq('outline numbering', ol.items.map(i => i.number), ['1', '2', '2.1', '2.2', '3']);
+  eq('outline top level', ol.topLevel, 3);
+  ok('outline markdown', ol.markdown.includes('# Plan') && ol.markdown.includes('  - Point A'));
+  throws('empty outline rejected', () => buildOutline({ lines: '  \n ' }));
+  const heads = generateHeadlines({ topic: 'learn SEO', audience: 'shop owners', count: 10 });
+  eq('headline count', heads.length, 10);
+  eq('headlines unique', new Set(heads).size, 10);
+  ok('headline contains topic', heads.every(h => h.toLowerCase().includes('learn seo') || h.toLowerCase().includes('shop owners')));
+  throws('headline topic required', () => generateHeadlines({ topic: '' }));
+  const entries = [
+    { date: '2026-12-11', words: 600 }, { date: '2026-12-12', words: 500 },
+    { date: '2026-12-13', words: 250 },
+  ];
+  const prog = writingGoalProgress({ dailyGoal: 500, entries, today: '2026-12-13' });
+  eq('writing today words', prog.todayWords, 250);
+  eq('writing percent', prog.percentToday, 50);
+  eq('writing streak counts finished days', prog.streak, 2);
+  eq('writing total', prog.totalWords, 1350);
+  const logged = logWritingWords(entries, '2026-12-13', 700);
+  eq('log replaces same day', logged.find(e => e.date === '2026-12-13').words, 700);
+  eq('streak includes today when met', writingGoalProgress({ dailyGoal: 500, entries: logged, today: '2026-12-13' }).streak, 3);
+  throws('bad goal rejected', () => writingGoalProgress({ dailyGoal: 0, entries: [] }));
+  eq('subjects parsed', parseSubjects('Math | 5\nEnglish').map(x => x.weight), [5, 1]);
+  throws('subject weight range', () => parseSubjects('Math | 9'));
+  const plan = planStudySchedule({ subjects: 'Math | 3\nEnglish | 1', days: 4, hoursPerDay: 2, startDate: '2026-12-14' });
+  eq('study total minutes', plan.totalMinutes, 480);
+  eq('study allocation by weight', plan.allocations.map(a => a.minutes), [360, 120]);
+  eq('study day plans', plan.dayPlans.length, 4);
+  eq('study first date', plan.dayPlans[0].date, '2026-12-14');
+  ok('study daily budget respected', plan.dayPlans.every(d => d.minutes <= 120));
+  throws('study hours cap', () => planStudySchedule({ subjects: 'Math', days: 2, hoursPerDay: 20 }));
+  const exam = examCountdown({ examDate: '2026-12-24', subject: 'Math', today: '2026-12-14' });
+  eq('exam days left', exam.daysLeft, 10);
+  eq('exam weeks', [exam.weeksLeft, exam.extraDays], [1, 3]);
+  eq('exam today status', examCountdown({ examDate: '2026-12-14', today: '2026-12-14' }).status, 'today');
+  eq('exam passed status', examCountdown({ examDate: '2026-12-01', today: '2026-12-14' }).status, 'passed');
+  throws('exam bad date rejected', () => examCountdown({ examDate: '2026-02-30', today: '2026-12-14' }));
+  const quiz = buildQuiz('Capital of Pakistan? | Islamabad | Karachi; Lahore\n2+2? | 4 | 3; 5');
+  eq('quiz questions', quiz.length, 2);
+  eq('quiz correct option present', quiz[0].options[quiz[0].answerIndex], 'Islamabad');
+  ok('quiz answer not always first', quiz.some(q => q.answerIndex !== 0));
+  eq('quiz perfect score', scoreQuiz(quiz, quiz.map(q => q.answerIndex)).percent, 100);
+  eq('quiz zero score', scoreQuiz(quiz, [null, null]).correct, 0);
+  throws('quiz duplicate correct rejected', () => buildQuiz('Q? | A | A; B'));
+  throws('quiz missing wrong rejected', () => buildQuiz('Q? | A | '));
+}
+
+/* ---------- Night 8: Life tools ---------- */
+console.log('\n[Night 8 Life Tools]');
+{
+  let list = addShoppingItem([], { id: 'a', name: 'Rice', store: 'Bazaar', qty: 2, price: 500 });
+  list = addShoppingItem(list, { id: 'b', name: 'Milk', store: 'Dairy', qty: 1, price: 200, bought: true });
+  eq('shopping count', shoppingTotals(list).count, 2);
+  eq('shopping estimated total', shoppingTotals(list).estimatedTotal, 1200);
+  eq('shopping remaining estimate', shoppingTotals(list).estimatedRemaining, 1000);
+  eq('shopping groups', groupShoppingByStore(list).map(g => g.store), ['Bazaar', 'Dairy']);
+  eq('shopping toggle', toggleShoppingItem(list, 'a').find(i => i.id === 'a').bought, true);
+  eq('shopping delete', deleteShoppingItem(list, 'a').length, 1);
+  throws('shopping duplicate id rejected', () => addShoppingItem(list, { id: 'a', name: 'Tea' }));
+  throws('shopping name required', () => createShoppingItem({ name: '' }));
+  const cmp = compareUnitPrices('Small | 450 | 1 | kg\nFamily | 1900 | 5 | kg\nLoose | 200 | 500 | g');
+  eq('unit price best', cmp.best.name, 'Family');
+  eq('unit price best per kg', cmp.best.pricePerBase, 380);
+  approx('unit price saving percent', cmp.savingPercentVsWorst, 15.6, 0.01);
+  throws('unit price mixed kinds rejected', () => compareUnitPrices('Rice | 100 | 1 | kg\nMilk | 100 | 1 | l'));
+  throws('unit price bad unit rejected', () => parseUnitPriceLines('Rice | 100 | 1 | sack\nTea | 50 | 1 | kg'));
+  const war = createWarranty({ id: 'w1', product: 'Phone', purchaseDate: '2026-01-15', warrantyMonths: 12 });
+  eq('warranty expiry date', war.expiryDate, '2027-01-15');
+  eq('warranty active', warrantyStatus(war, '2026-12-14').status, 'active');
+  eq('warranty expiring soon', warrantyStatus(war, '2027-01-01').status, 'expiring-soon');
+  eq('warranty expired', warrantyStatus(war, '2027-02-01').status, 'expired');
+  const wars = addWarranty([], war);
+  eq('warranty delete', deleteWarranty(wars, 'w1').length, 0);
+  throws('warranty months required positive', () => createWarranty({ product: 'X', purchaseDate: '2026-01-01', warrantyMonths: 0 }));
+  const rd = returnDeadline({ purchaseDate: '2026-12-01', windowDays: 14, today: '2026-12-14' });
+  eq('return deadline date', rd.deadlineDate, '2026-12-15');
+  eq('return days left', rd.daysLeft, 1);
+  eq('return closed', returnDeadline({ purchaseDate: '2026-11-01', windowDays: 7, today: '2026-12-14' }).status, 'closed');
+  const agenda = buildAgenda({ title: 'Team', startTime: '10:00', attendees: 'Ali, Sara', topics: 'Progress | 10 | Ali\nPlan | 20 | Sara' });
+  eq('agenda total minutes', agenda.totalMinutes, 30);
+  eq('agenda end time', agenda.endTime, '10:30');
+  ok('agenda text has topics', agenda.text.includes('1. Progress (10 min, Ali)'));
+  throws('agenda topic required', () => buildAgenda({ title: 'X', topics: '' }));
+  throws('agenda bad time rejected', () => buildAgenda({ title: 'X', startTime: '25:00', topics: 'A | 5' }));
+}
+
+/* ---------- Night 8: Finance & converters ---------- */
+console.log('\n[Night 8 Finance Tools]');
+{
+  let entries = addBudgetEntry([], { id: 'i1', type: 'income', category: 'Salary', amount: 80000, month: '2026-12' });
+  entries = addBudgetEntry(entries, { id: 'e1', type: 'expense', category: 'Food', amount: 15000, month: '2026-12' });
+  entries = addBudgetEntry(entries, { id: 'e2', type: 'expense', category: 'Rent', amount: 25000, month: '2026-12' });
+  entries = addBudgetEntry(entries, { id: 'e3', type: 'expense', category: 'Food', amount: 9999, month: '2026-11' });
+  const sum = summarizeBudget(entries, '2026-12');
+  eq('budget income', sum.income, 80000);
+  eq('budget expenses month only', sum.expenses, 40000);
+  eq('budget balance', sum.balance, 40000);
+  eq('budget savings rate', sum.savingsRatePercent, 50);
+  eq('budget top category', sum.topExpenseCategory.category, 'Rent');
+  eq('budget delete', deleteBudgetEntry(entries, 'e1').length, 3);
+  throws('budget bad month rejected', () => createBudgetEntry({ type: 'income', category: 'Salary', amount: 1, month: '2026-13' }));
+  throws('budget bad type rejected', () => createBudgetEntry({ type: 'gift', category: 'X', amount: 1, month: '2026-12' }));
+  eq('categorize food', categorizeExpense('Grocery shopping').category, 'Food');
+  eq('categorize bills', categorizeExpense('Electricity bill').category, 'Bills');
+  eq('categorize other', categorizeExpense('Random purchase').category, 'Other');
+  const cats = categorizeExpenses('Petrol | 3000\nMedicine | 1500\nBus fare | 500');
+  eq('categorize grand total', cats.grandTotal, 5000);
+  eq('categorize transport total', cats.totals.Transport, 3500);
+  const nw = calcNetWorth({ assets: 'Bank | 85000\nCash | 12000', liabilities: 'Loan | 20000' });
+  eq('net worth value', nw.netWorth, 77000);
+  approx('net worth debt percent', nw.debtToAssetPercent, 20.6, 0.01);
+  throws('net worth empty rejected', () => calcNetWorth({ assets: '', liabilities: '' }));
+  approx('distance km to mile', convertDistance(100, 'km', 'mile'), 62.1371, 0.001);
+  eq('distance inch to cm', convertDistance(1, 'inch', 'cm'), 2.54);
+  eq('distance same unit', convertDistance(5, 'm', 'm'), 5);
+  throws('distance negative rejected', () => convertDistance(-1, 'km', 'm'));
+  throws('distance bad unit rejected', () => convertDistance(1, 'km', 'parsec'));
+  eq('temp boiling c to f', convertTemperatureValue(100, 'c', 'f'), 212);
+  eq('temp freezing f to c', convertTemperatureValue(32, 'f', 'c'), 0);
+  approx('temp body c to k', convertTemperatureValue(37, 'c', 'k'), 310.15, 1e-9);
+  throws('temp below absolute zero rejected', () => convertTemperatureValue(-300, 'c', 'f'));
+}
+
+/* ---------- Registry integrity (Night 8) ---------- */
 console.log('\n[Registry]');
 {
-  eq('available count 102', AVAILABLE.length, 102);
+  eq('available count 118', AVAILABLE.length, 118);
   eq('total entries 206', allTools().length, 206);
-  eq('coming soon 104', COMING_SOON.length, 104);
+  eq('coming soon 88', COMING_SOON.length, 88);
   const ids = allTools().map(t => t.id);
   eq('unique ids', new Set(ids).size, ids.length);
   ok('every available has mount', AVAILABLE.every(t => typeof t.mount === 'function'));

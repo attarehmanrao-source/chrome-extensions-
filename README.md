@@ -6,7 +6,7 @@ dashboard. Tools are added in nightly batches, and a tool only appears as
 buttons — everything listed as "Coming in next update" is honestly not built
 yet.
 
-**102 tools available today.** The full plan covers 200 tools plus a few
+**118 tools available today.** The full plan covers 200 tools plus a few
 bonuses; the rest are listed in the dashboard as coming soon.
 
 ## Available tools (Night 1 — 2026-12-07)
@@ -192,6 +192,33 @@ with `chrome.storage.local` like notes and to-dos. New real screenshots:
 `night7-dashboard-desktop.png`, `night7-readability-desktop.png`,
 `night7-csv-cleaner-desktop.png`, `night7-subscriptions-mobile.png`.
 
+## Available tools (Night 8 — 2026-12-14)
+
+| # | Tool | Section | What it does |
+|---|------|---------|--------------|
+| 103 | Outline Builder | Text & Reading | Indented lines become a numbered outline or Markdown list |
+| 104 | Headline Idea Generator | Text & Reading | Headline ideas from local templates (honestly not AI, no trend data) |
+| 105 | Writing Goal Tracker | Text & Reading | Daily word goal, log and streak, saved locally |
+| 106 | Study Schedule Planner | Text & Reading | Study time split across subjects by difficulty, day by day |
+| 107 | Exam Countdown | Text & Reading | Days and weeks left until exam day |
+| 108 | Quiz Question Builder | Text & Reading | Multiple-choice quiz from your lines, with scoring |
+| 109 | Shopping List Organizer | Productivity | Lists grouped by store with estimated totals, saved locally |
+| 110 | Unit Price Comparator | Productivity | Cheaper pack by price per kg, litre or piece |
+| 111 | Warranty Expiry Tracker | Productivity | Warranty end dates and expiring-soon warnings, saved locally |
+| 112 | Return Deadline Reminder | Productivity | Last return date from purchase date and shop window |
+| 113 | Meeting Agenda Builder | Productivity | Timed agenda with owners, copyable |
+| 114 | Monthly Budget Tracker | Calculators | Income, expenses, balance and savings rate per month, saved locally |
+| 115 | Expense Categorizer | Calculators | Expense lines sorted into categories by keyword, with totals |
+| 116 | Net Worth Worksheet | Calculators | Assets minus liabilities in one sheet |
+| 117 | Distance Converter | Calculators | Metric and imperial distances with exact factors |
+| 118 | Temperature Converter | Calculators | Celsius, Fahrenheit and Kelvin |
+
+No new permissions (Night 8): every tool is local; writing log, shopping
+list, warranties and budget entries are stored with `chrome.storage.local`.
+New real screenshots: `night8-dashboard-desktop.png`,
+`night8-study-desktop.png`, `night8-budget-desktop.png`,
+`night8-shopping-mobile.png`.
+
 Everything runs locally in your browser. Notes, to-dos, favorites, recently
 used tools and recent colours are stored with `chrome.storage.local` and never
 leave your device.
@@ -216,7 +243,7 @@ Every tool opens in its own clean, dedicated view.
 ## Tests
 
 ```sh
-node tests/run-tests.mjs        # 634 pure-logic checks — must all pass
+node tests/run-tests.mjs        # 722 pure-logic checks — must all pass
 python3 tests/verify-qr.py      # QR matrices vs the reference `qrcode` library
 ```
 
